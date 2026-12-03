@@ -1,4 +1,2 @@
-export type * from "./coin"
-export type * from "./game"
-export type * from "./player"
-export type * from "./score"
+export type * from "../src/types/investigation.ts"
+export type { DeskEntity } from "../src/ui/desk.ts"

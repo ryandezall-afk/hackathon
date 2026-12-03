@@ -1,88 +1,100 @@
 import { createGame } from "@inglorious/engine/test.js"
-import { v } from "@inglorious/utils/v.js"
-import { beforeEach, describe, test } from "vitest"
+import { beforeEach, describe, expect, test } from "vitest"
 
+import { HEIGHT } from "@/constants.ts"
+import parcelFee from "@/data/cases/case-001-parcel-fee.ts"
 import gameConfig from "@/game.ts"
-import type { CoinEntity, GameEntity, PlayerEntity, ScoreEntity } from "#types"
+import { ratingFor, scoreCase } from "@/logic/scoring.ts"
+import { regionsFor } from "@/ui/layout.ts"
+import type { DeskEntity, InvestigationEntity } from "#types"
 
-describe("game", () => {
+const RED_FLAGS = parcelFee.evidence.filter((e) => e.isRedFlag).map((e) => e.id)
+
+describe("investigation loop", () => {
   let game: ReturnType<typeof createGame>
+  const inv = () => game.entity<InvestigationEntity>("investigation")
+
+  /** Click the centre of a region, the way the browser would. */
+  const click = (regionId: string) => {
+    const desk = game.entity<DeskEntity>("desk")
+    const region = regionsFor(inv(), desk.selectedEvidenceId).find(
+      (r) => r.id === regionId,
+    )
+    if (!region) throw new Error(`no region ${regionId} on this screen`)
+    const x = region.x + region.w / 2
+    const y = region.y + region.h / 2
+    return game.notify("mouseClick", [x, 0, HEIGHT - y]).step(2)
+  }
 
   beforeEach(() => {
     game = createGame(gameConfig)
   })
 
-  test("moves the player with the arrow keys", () => {
-    const [x] = game.entity<PlayerEntity>("player").position
-
-    game.step(4).hold("ArrowRight", 10)
-
-    game.check(
-      game.entity<PlayerEntity>("player").position[0] > x,
-      "the player moves right",
-    )
+  test("starts on case selection", () => {
+    game.check(inv().status === "idle", "no case is open")
   })
 
-  test("follows a finger on the screen", () => {
-    const [x] = game.entity<PlayerEntity>("player").position
-    const finger = v(
-      x + 100,
-      0,
-      game.entity<PlayerEntity>("player").position[2],
-    )
+  test("plays case 001 from start to debrief by clicking", () => {
+    click("start-case-001")
+    game.check(inv().status === "investigating", "the case opens")
+    game.check(inv().activeCaseId === "case-001", "it is the parcel fee case")
 
-    game.notify("touchStart", { index: 0, position: finger }).step(10)
-
+    for (const id of RED_FLAGS) {
+      click(`evidence-${id}`)
+      click("flag-toggle")
+    }
     game.check(
-      game.entity<PlayerEntity>("player").position[0] > x,
-      "the player moves toward it",
+      inv().flaggedIds.length === RED_FLAGS.length,
+      "all red flags marked",
     )
+
+    click("decision-report")
+    game.check(inv().selectedDecision === "report", "report is selected")
+
+    click("submit")
+    game.check(inv().status === "completed", "the case is closed")
+    game.check(inv().result?.rating === "S", "a perfect investigation earns S")
+    game.check(inv().result?.xpEarned === parcelFee.baseXp, "and full XP")
+
+    click("back")
+    game.check(inv().status === "idle", "back to case selection")
   })
 
-  test("scores a point for each coin collected", () => {
-    game.entity<PlayerEntity>("player").position =
-      game.entity<CoinEntity>("coin1").position
-
-    game.step()
-
-    game.check(
-      game.entity<ScoreEntity>("score").points === 1,
-      "a coin is worth a point",
-    )
-    game.check(
-      game.entity<CoinEntity>("coin1").position !==
-        game.entity<PlayerEntity>("player").position,
-      "and moves somewhere else",
-    )
+  test("can't flag evidence before inspecting it", () => {
+    game.notify("caseStart", "case-001").step(2)
+    game.notify("evidenceFlagToggle", "e-link").step(2)
+    game.check(inv().flaggedIds.length === 0, "nothing is flagged")
   })
 
-  test("ends the round when time runs out", () => {
-    game.advance(game.entity<GameEntity>("game").timeLeft + 1)
-
-    game.check(
-      game.entity<GameEntity>("game").state === "over",
-      "the round is over",
-    )
-    game.check(
-      game.entity<ScoreEntity>("score").value.includes("Time's up"),
-      "and the score says so",
-    )
+  test("can't submit without a decision", () => {
+    game.notify("caseStart", "case-001").step(2)
+    game.notify("caseSubmit").step(2)
+    game.check(inv().status === "investigating", "still investigating")
   })
 
-  test("starts a new round on space", () => {
-    game.entity<ScoreEntity>("score").points = 3
-    game.advance(game.entity<GameEntity>("game").timeLeft + 1)
+  test("ignores unknown cases", () => {
+    game.notify("caseStart", "case-999").step(2)
+    game.check(inv().status === "idle", "still on case selection")
+  })
+})
 
-    game.press("Space")
+describe("scoring", () => {
+  test("wrong decision and no flags is a D", () => {
+    const result = scoreCase(parcelFee, [], "trust")
+    expect(result.decisionCorrect).toBe(false)
+    expect(result.rating).toBe("D")
+  })
 
-    game.check(
-      game.entity<GameEntity>("game").state === "play",
-      "a new round starts",
-    )
-    game.check(game.entity<ScoreEntity>("score").points === 0, "with no points")
-    game.check(
-      game.entity<ScoreEntity>("score").best === 3,
-      "keeping the best score",
-    )
+  test("safe items flagged count as false positives", () => {
+    const result = scoreCase(parcelFee, [...RED_FLAGS, "e-tracking"], "report")
+    if (result.falsePositives.length !== 1)
+      throw new Error("expected 1 false positive")
+    if (result.scorePercentage !== 90)
+      throw new Error(`got ${result.scorePercentage}`)
+  })
+
+  test("rating thresholds", () => {
+    const ratings = [100, 90, 89, 75, 60, 40, 39].map(ratingFor).join("")
+    if (ratings !== "SSAABCD") throw new Error(ratings)
   })
 })
