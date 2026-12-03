@@ -1,2 +1,2 @@
-export type { DeskEntity } from "../src/canvas/desk.ts"
-export type * from "../src/types/investigation.ts"
+export type * from "../src/game/entities.ts"
+export type * from "../src/game/model.ts"

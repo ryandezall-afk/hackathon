@@ -1,6 +1,7 @@
+import { rankFor } from "@/game/rules.ts"
+
 import { logo } from "../components/common.ts"
 import { html } from "../dom.ts"
-import { rankFor } from "../mock/adapter.ts"
 import type { UiState } from "../state.ts"
 
 const LINES = [

@@ -1,8 +1,9 @@
+import { CASES } from "@/game/data/cases/index.ts"
+import { ACHIEVEMENTS, DEPARTMENTS, RANKS } from "@/game/data/progression.ts"
+import { isUnlocked, mastery, rankFor } from "@/game/rules.ts"
+
 import { meter, ratingBadge } from "../components/common.ts"
 import { html } from "../dom.ts"
-import { isUnlocked, mastery, rankFor } from "../mock/adapter.ts"
-import { CASES } from "../mock/cases.ts"
-import { ACHIEVEMENTS, DEPARTMENTS, RANKS } from "../mock/progression.ts"
 import type { UiState } from "../state.ts"
 
 export function dossierScreen({ progress }: UiState) {

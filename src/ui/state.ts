@@ -1,16 +1,27 @@
-import type { Outcome } from "./mock/adapter.ts"
-import { CASES } from "./mock/cases.ts"
-import { DEPARTMENTS } from "./mock/progression.ts"
+/*
+ * The view of the game state that the screens render.
+ *
+ * The state itself lives in the Inglorious engine (src/game/entities.ts);
+ * `viewOf` turns those entities into the UiState shape the screens expect.
+ */
+import { CASES } from "@/game/data/cases/index.ts"
+import { DEPARTMENTS } from "@/game/data/progression.ts"
+import type {
+  InvestigationEntity,
+  ProgressEntity,
+  Screen,
+  SessionEntity,
+} from "@/game/entities.ts"
 import type {
   CaseFile,
   Decision,
   Department,
   DepartmentId,
   Progress,
-} from "./model.ts"
+} from "@/game/model.ts"
+import type { Outcome } from "@/game/rules.ts"
 
-export type Screen =
-  "boot" | "hq" | "department" | "investigation" | "results" | "dossier"
+export type { Screen }
 
 export interface Investigation {
   caseId: string
@@ -28,6 +39,36 @@ export interface UiState {
   departmentId?: DepartmentId
   investigation?: Investigation
   outcome?: Outcome
+}
+
+export interface GameEntities {
+  session: SessionEntity
+  investigation: InvestigationEntity
+  progress: ProgressEntity
+}
+
+export function viewOf({
+  session,
+  investigation: inv,
+  progress,
+}: GameEntities): UiState {
+  return {
+    screen: session.screen,
+    progress: progress.progress,
+    returning: session.returning,
+    departmentId: session.departmentId,
+    outcome: session.outcome,
+    investigation: inv.caseId
+      ? {
+          caseId: inv.caseId,
+          flagged: new Set(inv.flagged),
+          inspected: new Set(inv.inspected),
+          selected: inv.selected,
+          verdictOpen: inv.verdictOpen,
+          verdict: inv.verdict,
+        }
+      : undefined,
+  }
 }
 
 export function caseById(id: string): CaseFile {

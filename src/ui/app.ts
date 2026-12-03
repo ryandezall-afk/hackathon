@@ -1,19 +1,23 @@
+import { Engine } from "@inglorious/engine/core/engine.js"
+
+import { createGameConfig } from "@/game/config.ts"
+import type { EventPayloads } from "@/game/entities.ts"
+import type { Decision, DepartmentId } from "@/game/model.ts"
+import { clearProgress, loadProgress, saveProgress } from "@/game/save.ts"
+
 import { topBar } from "./components/common.ts"
 import { type Html, html } from "./dom.ts"
-import {
-  applyResult,
-  isUnlocked,
-  newProgress,
-  scoreCase,
-} from "./mock/adapter.ts"
-import { CASES } from "./mock/cases.ts"
-import type { Decision, DepartmentId } from "./model.ts"
 import { bootScreen } from "./screens/boot.ts"
 import { dossierScreen } from "./screens/dossier.ts"
 import { departmentScreen, hqScreen } from "./screens/hq.ts"
 import { investigationScreen } from "./screens/investigation.ts"
 import { resultsScreen } from "./screens/results.ts"
-import { caseById, departmentById, type Screen, type UiState } from "./state.ts"
+import {
+  type GameEntities,
+  type Screen,
+  type UiState,
+  viewOf,
+} from "./state.ts"
 
 const SCREENS: Record<Screen, (state: UiState) => Html> = {
   boot: bootScreen,
@@ -27,17 +31,43 @@ const SCREENS: Record<Screen, (state: UiState) => Html> = {
 const reducedMotion = () =>
   window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false
 
-/** Mounts the ScamQuest interface into `root`. */
+/**
+ * Mounts the ScamQuest interface into `root`, backed by the Inglorious engine.
+ * Returns the engine so tests and tools can inspect it.
+ */
 export function mountApp(root: HTMLElement) {
-  // Progress is in-memory until Developer 1 wires up the engine and storage.
-  let state: UiState = {
-    screen: "boot",
-    progress: newProgress(),
-    returning: false,
+  const engine = new Engine(createGameConfig())
+  const entities = () => engine.getState() as unknown as GameEntities
+
+  /** Notify the engine, apply the event (and any it chains) at once, redraw. */
+  function send<E extends keyof EventPayloads>(
+    event: E,
+    ...payload: EventPayloads[E] extends void ? [] : [EventPayloads[E]]
+  ) {
+    engine.notify(event, payload[0])
+    engine.update(0)
+    render()
   }
+
+  const saved = loadProgress()
+  if (saved) {
+    engine.notify("progressLoad", saved)
+    engine.update(0)
+  }
+
   let shown: Screen | null = null
+  let lastSaved = entities().progress
 
   function render() {
+    const current = entities()
+    if (current.progress !== lastSaved) {
+      lastSaved = current.progress
+      if (current.progress.progress.codename)
+        saveProgress(current.progress.progress)
+      else clearProgress()
+    }
+    const state = viewOf(current)
+
     const entering = shown !== state.screen
     const focusKey = (document.activeElement as HTMLElement | null)?.dataset
       ?.key
@@ -67,102 +97,32 @@ export function mountApp(root: HTMLElement) {
     }
   }
 
-  function set(patch: Partial<UiState>) {
-    state = { ...state, ...patch }
-    render()
-  }
-
-  function openCase(id: string) {
-    const c = caseById(id)
-    if (!isUnlocked(departmentById(c.departmentId), state.progress, CASES))
-      return
-    set({
-      screen: "investigation",
-      investigation: {
-        caseId: id,
-        flagged: new Set(),
-        inspected: new Set(),
-        verdictOpen: false,
-      },
-    })
-  }
-
-  function updateInvestigation(
-    patch: Partial<NonNullable<UiState["investigation"]>>,
-  ) {
-    if (!state.investigation) return
-    set({ investigation: { ...state.investigation, ...patch } })
-  }
-
   function closeVerdict() {
-    updateInvestigation({ verdictOpen: false })
+    send("verdictClose")
     root.querySelector<HTMLElement>('[data-key="open-verdict"]')?.focus()
   }
 
   const actions: Record<string, (el: HTMLElement) => void> = {
-    go: (el) => set({ screen: el.dataset.screen as Screen }),
-    "open-dept": (el) => {
-      const dept = departmentById(el.dataset.id as DepartmentId)
-      if (!isUnlocked(dept, state.progress, CASES)) return
-      set({ screen: "department", departmentId: dept.id })
-    },
-    "open-case": (el) => openCase(el.dataset.id!),
+    go: (el) => send("screenGo", el.dataset.screen as Screen),
+    "open-dept": (el) => send("departmentOpen", el.dataset.id as DepartmentId),
+    "open-case": (el) => send("caseOpen", el.dataset.id!),
     abort: () => {
-      const inv = state.investigation
-      const dirty = inv && (inv.flagged.size || inv.inspected.size)
+      const inv = entities().investigation
+      const dirty = inv.flagged.length || inv.inspected.length
       if (dirty && !window.confirm("Leave this case? Your notes will be lost."))
         return
-      set({
-        screen: "department",
-        departmentId: inv
-          ? caseById(inv.caseId).departmentId
-          : state.departmentId,
-        investigation: undefined,
-      })
+      send("caseAbort")
     },
-    inspect: (el) => {
-      const inv = state.investigation
-      if (!inv) return
-      const id = el.dataset.id!
-      updateInvestigation({
-        selected: id,
-        inspected: new Set(inv.inspected).add(id),
-      })
-    },
-    "toggle-flag": (el) => {
-      const inv = state.investigation
-      if (!inv) return
-      const id = el.dataset.id!
-      const flagged = new Set(inv.flagged)
-      if (flagged.has(id)) flagged.delete(id)
-      else flagged.add(id)
-      updateInvestigation({ flagged })
-    },
-    "open-verdict": () => updateInvestigation({ verdictOpen: true }),
+    inspect: (el) => send("evidenceInspect", el.dataset.id!),
+    "toggle-flag": (el) => send("flagToggle", el.dataset.id!),
+    "open-verdict": () => send("verdictOpen"),
     "close-verdict": () => closeVerdict(),
-    "pick-verdict": (el) =>
-      updateInvestigation({ verdict: el.dataset.id as Decision }),
-    "submit-verdict": () => {
-      const inv = state.investigation
-      if (!inv?.verdict) return
-      const c = caseById(inv.caseId)
-      const outcome = applyResult(
-        state.progress,
-        c,
-        scoreCase(c, inv.flagged, inv.verdict),
-      )
-      set({
-        screen: "results",
-        progress: outcome.progress,
-        outcome,
-        investigation: undefined,
-        departmentId: c.departmentId,
-      })
-    },
+    "pick-verdict": (el) => send("verdictPick", el.dataset.id as Decision),
+    "submit-verdict": () => send("verdictSubmit"),
     reset: () => {
       if (!window.confirm("Erase all progress, ranks and commendations?"))
         return
-      set({ screen: "boot", progress: newProgress(), returning: false })
+      send("progressReset")
     },
   }
 
@@ -179,12 +139,8 @@ export function mountApp(root: HTMLElement) {
     const form = event.target as HTMLFormElement
     if (form.dataset.form !== "enlist") return
     event.preventDefault()
-    const codename = String(new FormData(form).get("codename") ?? "")
-      .trim()
-      .slice(0, 18)
-    if (!codename) return
-    const progress = { ...state.progress, codename }
-    set({ screen: "hq", progress, returning: true })
+    const codename = String(new FormData(form).get("codename") ?? "").trim()
+    if (codename) send("agentEnlist", codename)
   })
 
   // Hotspots are inline spans (so long phrases wrap); make them keyboard-operable.
@@ -198,12 +154,13 @@ export function mountApp(root: HTMLElement) {
   })
 
   document.addEventListener("keydown", (event) => {
-    if (event.key === "Escape" && state.investigation?.verdictOpen) {
+    if (event.key === "Escape" && entities().investigation.verdictOpen) {
       closeVerdict()
     }
   })
 
   render()
+  return engine
 }
 
 function titleFor(screen: Screen): string {
