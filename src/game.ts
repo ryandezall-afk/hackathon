@@ -1,10 +1,10 @@
 import type { GameConfig } from "@inglorious/engine"
 
+import Desk, { createDeskEntity } from "./canvas/desk.ts"
 import { HEIGHT, WIDTH } from "./constants.ts"
 import Investigation, {
   createInvestigationEntity,
 } from "./types/investigation-type.ts"
-import Desk, { createDeskEntity } from "./ui/desk.ts"
 
 export default {
   types: {

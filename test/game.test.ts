@@ -1,11 +1,11 @@
 import { createGame } from "@inglorious/engine/test.js"
 import { beforeEach, describe, expect, test } from "vitest"
 
+import { regionsFor } from "@/canvas/layout.ts"
 import { HEIGHT } from "@/constants.ts"
 import parcelFee from "@/data/cases/case-001-parcel-fee.ts"
 import gameConfig from "@/game.ts"
 import { ratingFor, scoreCase } from "@/logic/scoring.ts"
-import { regionsFor } from "@/ui/layout.ts"
 import type { DeskEntity, InvestigationEntity } from "#types"
 
 const RED_FLAGS = parcelFee.evidence.filter((e) => e.isRedFlag).map((e) => e.id)
