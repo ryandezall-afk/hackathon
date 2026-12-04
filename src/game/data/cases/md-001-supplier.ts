@@ -84,16 +84,12 @@ const supplier: CaseFile = {
         "Attachments are easy to edit. An 'updated' invoice that changes only the bank details is a red flag.",
     },
   },
-  correctDecision: "investigate",
+  correctDecision: "report",
   decisionFeedback: {
     trust:
       "Paying the new account would have sent $14,800 to the attacker, and payments like this are very hard to recover.",
-    investigate:
-      "Correct. Call Dana on the phone number you already have on file, not one from this email, before changing anything. That one call stops the fraud.",
-    ignore:
-      "Ignoring it leaves a real invoice unpaid and the hacked mailbox unreported. Verify by phone instead.",
     report:
-      "Reporting matters, but first confirm with Dana through a number you already trust. Their mailbox may be hacked, and they need to know too.",
+      "Correct. Don't change any payment details: report the email, and call Dana on the number you already have on file. Their mailbox may be hacked, and they need to know too.",
   },
   takeaways: [
     "Verify any change to payment details through a separate, trusted channel.",

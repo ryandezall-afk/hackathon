@@ -84,16 +84,12 @@ const bankInvestigator: CaseFile = {
         "Keeping you on the line stops you from calling the real bank or talking to anyone else.",
     },
   },
-  correctDecision: "investigate",
+  correctDecision: "report",
   decisionFeedback: {
     trust:
       "Transferring the savings would have sent them straight to the scammer, and such transfers are very hard to recover.",
-    investigate:
-      "Correct. Hang up, wait a few minutes, then call the number on the back of the card from a different phone, or visit a branch. The real bank will confirm there's no 'safe account'.",
-    ignore:
-      "Ignoring it leaves the citizen unsure whether their card is really compromised. Verify directly with the bank instead.",
     report:
-      "This is fraud, but the citizen first needs to confirm with their real bank by calling the number on the card. The bank's fraud team can then report it.",
+      "Correct. Hang up and report it: call the number on the back of the card from a different phone, or visit a branch. The real bank will confirm there's no 'safe account'.",
   },
   takeaways: [
     "Caller ID can be faked. Hang up and call the number on your card yourself.",

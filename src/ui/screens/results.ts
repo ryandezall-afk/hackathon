@@ -1,6 +1,13 @@
 import { CASES } from "@/game/data/cases/index.ts"
 import { ACHIEVEMENTS } from "@/game/data/progression.ts"
-import { isUnlocked, nextRank, rankFor, rankProgress } from "@/game/rules.ts"
+import type { CaseFile } from "@/game/model.ts"
+import {
+  isUnlocked,
+  nextRank,
+  rankFor,
+  rankProgress,
+  type ScoredCase,
+} from "@/game/rules.ts"
 
 import { meter, ratingBadge } from "../components/common.ts"
 import { html } from "../dom.ts"
@@ -15,6 +22,42 @@ const RATING_LINES = {
   D: "This one got away. Review the evidence.",
 }
 
+/** Every detail of a case, marked found, missed, false flag or checks out. */
+export function evidenceReview(
+  c: CaseFile,
+  result: Pick<ScoredCase, "found" | "missed" | "falseFlags">,
+) {
+  const status = (id: string) => {
+    if (result.found.includes(id))
+      return { cls: "found", label: "Found", icon: "✓" }
+    if (result.missed.includes(id))
+      return { cls: "missed", label: "Missed", icon: "!" }
+    if (result.falseFlags.includes(id))
+      return { cls: "false", label: "False flag", icon: "✗" }
+    return { cls: "clear", label: "Checks out", icon: "○" }
+  }
+  return html`
+    <section class="panel" aria-labelledby="ev-title">
+      <h2 id="ev-title" class="eyebrow">Evidence review</h2>
+      <ul class="evidence-review">
+        ${Object.entries(c.hotspots).map(([id, h]) => {
+          const s = status(id)
+          return html`
+            <li class="ev ev--${s.cls}">
+              <span class="ev__icon" aria-hidden="true">${s.icon}</span>
+              <div>
+                <strong>${h.label}</strong>
+                <span class="ev__tag">${s.label}</span>
+                <p>${h.explanation}</p>
+              </div>
+            </li>
+          `
+        })}
+      </ul>
+    </section>
+  `
+}
+
 export function resultsScreen({ outcome, progress }: UiState) {
   if (!outcome) return html``
   const { result } = outcome
@@ -25,16 +68,6 @@ export function resultsScreen({ outcome, progress }: UiState) {
     isUnlocked(departmentById(n.departmentId), progress, CASES),
   )
   const next = nextRank(progress.xp)
-
-  const status = (id: string) => {
-    if (result.found.includes(id))
-      return { cls: "found", label: "Found", icon: "✓" }
-    if (result.missed.includes(id))
-      return { cls: "missed", label: "Missed", icon: "!" }
-    if (result.falseFlags.includes(id))
-      return { cls: "false", label: "False flag", icon: "✗" }
-    return { cls: "clear", label: "Checks out", icon: "○" }
-  }
 
   return html`
     <main class="page results">
@@ -121,24 +154,7 @@ export function resultsScreen({ outcome, progress }: UiState) {
           <p>${c.decisionFeedback[result.decision]}</p>
         </section>
 
-        <section class="panel" aria-labelledby="ev-title">
-          <h2 id="ev-title" class="eyebrow">Evidence review</h2>
-          <ul class="evidence-review">
-            ${Object.entries(c.hotspots).map(([id, h]) => {
-              const s = status(id)
-              return html`
-                <li class="ev ev--${s.cls}">
-                  <span class="ev__icon" aria-hidden="true">${s.icon}</span>
-                  <div>
-                    <strong>${h.label}</strong>
-                    <span class="ev__tag">${s.label}</span>
-                    <p>${h.explanation}</p>
-                  </div>
-                </li>
-              `
-            })}
-          </ul>
-        </section>
+        ${evidenceReview(c, result)}
 
         <section class="panel takeaways" aria-labelledby="tk-title">
           <h2 id="tk-title" class="eyebrow eyebrow--warn">Field notes</h2>

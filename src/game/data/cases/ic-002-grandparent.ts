@@ -93,16 +93,12 @@ const grandparent: CaseFile = {
         "An excuse prepared in advance to stop you from recognising that it's not them.",
     },
   },
-  correctDecision: "investigate",
+  correctDecision: "report",
   decisionFeedback: {
     trust:
       "Paying would have lost $3,000, and scammers often come back asking for more 'fees'.",
-    investigate:
-      "Correct. Hang up and call the grandson or his parents on a number you already know. One call ends the panic and exposes the scam.",
-    ignore:
-      "Ignoring it is safe, but a frightened grandparent needs certainty. Calling the family on a known number settles it.",
     report:
-      "Reporting matters, but first verify through family on a known number. That both reassures the grandparent and confirms the scam.",
+      "Correct. Hang up and report it, then call the grandson or his parents on a number you already know. One call ends the panic and exposes the scam.",
   },
   takeaways: [
     "Verify independently: call the family member on a number you already know.",

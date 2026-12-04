@@ -2,7 +2,7 @@ import type { CaseFile } from "../../model.ts"
 
 /**
  * A "wrong number" opener, often the start of a long-con investment or
- * romance scam. Correct verdict: ignore (don't engage). Fictional.
+ * romance scam. Correct verdict: report (and never reply). Fictional.
  */
 const wrongNumber: CaseFile = {
   id: "ic-003",
@@ -91,16 +91,12 @@ const wrongNumber: CaseFile = {
         "Not a red flag on its own: politeness proves nothing either way.",
     },
   },
-  correctDecision: "ignore",
+  correctDecision: "report",
   decisionFeedback: {
     trust:
       "Replying invites a long con that usually ends with a fake investment platform. Don't engage with unknown 'wrong number' texts.",
-    investigate:
-      "There's nobody real to verify here. The safest move is simply not to engage.",
-    ignore:
-      "Correct. Don't reply, block the number and delete the thread. Not engaging is the strongest defence against this opener.",
     report:
-      "Reporting the number as spam is fine too, but the key is not to reply. Ignoring and blocking it was the best response.",
+      "Correct. Don't reply: report the number as spam, block it and delete the thread. Not engaging is the strongest defence against this opener.",
   },
   takeaways: [
     "Don't reply to 'wrong number' texts from strangers.",

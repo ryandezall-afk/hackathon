@@ -85,10 +85,7 @@ const ceoRequest: CaseFile = {
     },
   },
   correctDecision: "report",
-  decisionFeedback: reportFeedback({
-    investigate:
-      "Checking with the CEO through a known channel is good practice. With a look-alike domain, though, this is clearly fraud: report it to IT and security.",
-  }),
+  decisionFeedback: reportFeedback(),
   takeaways: [
     "Check the sender's domain, even when the name looks right.",
     "Gift card requests from a 'boss' are almost always scams.",
