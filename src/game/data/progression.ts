@@ -49,12 +49,17 @@ export const DEPARTMENTS: Department[] = [
   },
 ]
 
+/*
+ * Ranks and achievements. XP thresholds are tuned against the total XP the
+ * campaign offers (about 2,000 for 15 cases): Master Investigator needs
+ * roughly 85% of everything. A test keeps the top rank reachable.
+ */
 export const RANKS: Rank[] = [
-  { title: "Rookie Investigator", minXp: 0 },
-  { title: "Junior Analyst", minXp: 100 },
-  { title: "Field Investigator", minXp: 200 },
-  { title: "Senior Investigator", minXp: 300 },
-  { title: "Master Investigator", minXp: 400 },
+  { title: "Rookie", minXp: 0 },
+  { title: "Sleuth", minXp: 250 },
+  { title: "Detective", minXp: 650 },
+  { title: "Inspector", minXp: 1150 },
+  { title: "Master Investigator", minXp: 1700 },
 ]
 
 export const ACHIEVEMENTS: Achievement[] = [
@@ -67,7 +72,7 @@ export const ACHIEVEMENTS: Achievement[] = [
   {
     id: "eagle-eye",
     name: "Eagle Eye",
-    description: "Find every red flag without a false flag.",
+    description: "Find every red flag on a case without a false flag.",
     icon: "◉",
   },
   {
@@ -82,4 +87,61 @@ export const ACHIEVEMENTS: Achievement[] = [
     description: "Make three correct verdicts in a row.",
     icon: "▲",
   },
+  {
+    id: "good-faith",
+    name: "Good Faith",
+    description: "Correctly trust a genuine message.",
+    icon: "✓",
+  },
+  {
+    id: "trust-but-verify",
+    name: "Trust but Verify",
+    description: "Correctly verify a request through a trusted channel.",
+    icon: "⇄",
+  },
+  {
+    id: "phish-hunter",
+    name: "Phish Hunter",
+    description: "Close every Digital Deception case.",
+    icon: "✉",
+  },
+  {
+    id: "market-watch",
+    name: "Market Watch",
+    description: "Close every Marketplace Crimes case.",
+    icon: "⚖",
+  },
+  {
+    id: "identity-shield",
+    name: "Identity Shield",
+    description: "Close every Identity Crisis case.",
+    icon: "⛨",
+  },
+  {
+    id: "paper-trail",
+    name: "Paper Trail",
+    description: "Close every Money Trap case.",
+    icon: "₿",
+  },
+  {
+    id: "master-mind",
+    name: "Master Mind",
+    description: "Close every Master Deception case.",
+    icon: "♛",
+  },
+  {
+    id: "clean-sweep",
+    name: "Clean Sweep",
+    description: "Earn an S rating on every case.",
+    icon: "✦",
+  },
 ]
+
+/** Department achievements, by department. */
+export const DEPARTMENT_ACHIEVEMENTS: Record<string, string> = {
+  "digital-deception": "phish-hunter",
+  "marketplace-crimes": "market-watch",
+  "identity-crisis": "identity-shield",
+  "money-trap": "paper-trail",
+  "master-deception": "master-mind",
+}

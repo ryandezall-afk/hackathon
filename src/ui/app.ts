@@ -3,14 +3,21 @@ import { Engine } from "@inglorious/engine/core/engine.js"
 import { createGameConfig } from "@/game/config.ts"
 import type { EventPayloads } from "@/game/entities.ts"
 import type { Decision, DepartmentId } from "@/game/model.ts"
-import { clearProgress, loadProgress, saveProgress } from "@/game/save.ts"
+import {
+  clearProgress,
+  exportSave,
+  loadProgress,
+  parseSave,
+  saveProgress,
+} from "@/game/save.ts"
 
-import { topBar } from "./components/common.ts"
+import { sidebar, topBar } from "./components/common.ts"
 import { type Html, html } from "./dom.ts"
 import { bootScreen } from "./screens/boot.ts"
 import { dossierScreen } from "./screens/dossier.ts"
 import { departmentScreen, hqScreen } from "./screens/hq.ts"
 import { investigationScreen } from "./screens/investigation.ts"
+import { resourcesScreen } from "./screens/resources.ts"
 import { resultsScreen } from "./screens/results.ts"
 import {
   type GameEntities,
@@ -26,6 +33,7 @@ const SCREENS: Record<Screen, (state: UiState) => Html> = {
   investigation: investigationScreen,
   results: resultsScreen,
   dossier: dossierScreen,
+  resources: resourcesScreen,
 }
 
 const reducedMotion = () =>
@@ -73,10 +81,17 @@ export function mountApp(root: HTMLElement) {
       ?.key
 
     const screen = SCREENS[state.screen](state)
-    root.innerHTML = html`
-      ${state.screen === "boot" ? "" : topBar(state.progress, state.screen)}
-      <div class="screen ${entering ? "screen--enter" : ""}">${screen}</div>
-    `.value
+    const body = html`<div class="screen ${entering ? "screen--enter" : ""}">
+      ${screen}
+    </div>`
+    root.innerHTML = (
+      state.screen === "boot"
+        ? body
+        : html`<div class="shell">
+            ${sidebar(state.screen, state.departmentId)}
+            <div class="shell__main">${topBar(state.progress)} ${body}</div>
+          </div>`
+    ).value
 
     if (entering) {
       shown = state.screen
@@ -119,6 +134,9 @@ export function mountApp(root: HTMLElement) {
     "close-verdict": () => closeVerdict(),
     "pick-verdict": (el) => send("verdictPick", el.dataset.id as Decision),
     "submit-verdict": () => send("verdictSubmit"),
+    "export-save": () => exportSave(entities().progress.progress),
+    "import-save": () =>
+      root.querySelector<HTMLInputElement>("[data-import]")?.click(),
     reset: () => {
       if (!window.confirm("Erase all progress, ranks and commendations?"))
         return
@@ -141,6 +159,24 @@ export function mountApp(root: HTMLElement) {
     event.preventDefault()
     const codename = String(new FormData(form).get("codename") ?? "").trim()
     if (codename) send("agentEnlist", codename)
+  })
+
+  // Importing a save file chosen in the dossier.
+  root.addEventListener("change", async (event) => {
+    const input = event.target as HTMLInputElement
+    if (!input.matches("[data-import]") || !input.files?.[0]) return
+    const progress = parseSave(await input.files[0].text())
+    input.value = ""
+    if (!progress) {
+      window.alert("That file isn't a valid ScamQuest save.")
+      return
+    }
+    if (
+      window.confirm(
+        `Load the save for Agent ${progress.codename}? This replaces your current progress.`,
+      )
+    )
+      send("progressLoad", progress)
   })
 
   // Hotspots are inline spans (so long phrases wrap); make them keyboard-operable.
@@ -170,7 +206,8 @@ function titleFor(screen: Screen): string {
     department: "Department",
     investigation: "Investigation",
     results: "Case Report",
-    dossier: "Dossier",
+    dossier: "Profile",
+    resources: "Resources",
   }[screen]
 }
 

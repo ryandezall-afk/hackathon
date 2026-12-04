@@ -40,7 +40,10 @@ export function resultsScreen({ outcome, progress }: UiState) {
     <main class="page results">
       <section class="results__hero panel">
         <div class="results__rating">
-          ${ratingBadge(result.rating, "lg")}
+          <div class="rating-shield rating-shield--${result.rating}">
+            ${ratingBadge(result.rating, "lg")}
+            <span class="mono">Case rating</span>
+          </div>
           <span class="stamp stamp--closed">Case closed</span>
         </div>
         <div class="results__summary">
@@ -54,7 +57,7 @@ export function resultsScreen({ outcome, progress }: UiState) {
             </div>
             <div>
               <span class="big mono"
-                >${result.found.length}/${result.found.length + result.missed.length}</span
+                >${result.found.length + result.missed.length ? `${result.found.length}/${result.found.length + result.missed.length}` : "None"}</span
               ><small>Red flags found</small>
             </div>
             <div>

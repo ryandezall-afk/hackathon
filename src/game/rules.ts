@@ -5,7 +5,12 @@
  * to change state, and the UI calls the read-only ones (rankFor, isUnlocked,
  * mastery...) to display it. This is the only place these rules live.
  */
-import { DEPARTMENTS, RANKS } from "./data/progression.ts"
+import { CASES } from "./data/cases/index.ts"
+import {
+  DEPARTMENT_ACHIEVEMENTS,
+  DEPARTMENTS,
+  RANKS,
+} from "./data/progression.ts"
 import type {
   CaseFile,
   CaseResult,
@@ -103,6 +108,7 @@ export function applyResult(
   before: Progress,
   caseFile: CaseFile,
   scored: ScoredCase,
+  cases: CaseFile[] = CASES,
 ): Outcome {
   const prev = before.completed[caseFile.id]
   const xpEarned = xpFor(caseFile, scored.score, prev?.bestScore)
@@ -126,9 +132,12 @@ export function applyResult(
     achievements: before.achievements,
   }
 
-  const newAchievements = earnedAchievements(progress, scored).filter(
-    (id) => !before.achievements.includes(id),
-  )
+  const newAchievements = earnedAchievements(
+    progress,
+    scored,
+    caseFile,
+    cases,
+  ).filter((id) => !before.achievements.includes(id))
   progress.achievements = [...before.achievements, ...newAchievements]
 
   const rankUp =
@@ -136,14 +145,54 @@ export function applyResult(
   return { progress, result: { ...scored, xpEarned }, newAchievements, rankUp }
 }
 
-/** Ids from ACHIEVEMENTS in data/progression.ts. */
-function earnedAchievements(progress: Progress, scored: ScoredCase): string[] {
+/** Ids from ACHIEVEMENTS in data/progression.ts that this result earns. */
+function earnedAchievements(
+  progress: Progress,
+  scored: ScoredCase,
+  caseFile: CaseFile,
+  cases: CaseFile[],
+): string[] {
   const earned = ["first-case"]
   if (!scored.missed.length && !scored.falseFlags.length)
     earned.push("eagle-eye")
   if (scored.rating === "S") earned.push("s-rank")
   if (progress.streak >= 3) earned.push("hot-streak")
+  if (scored.decisionCorrect && caseFile.correctDecision === "trust")
+    earned.push("good-faith")
+  if (scored.decisionCorrect && caseFile.correctDecision === "investigate")
+    earned.push("trust-but-verify")
+
+  for (const dept of DEPARTMENTS) {
+    const inDept = cases.filter((c) => c.departmentId === dept.id)
+    if (inDept.length && inDept.every((c) => progress.completed[c.id]))
+      earned.push(DEPARTMENT_ACHIEVEMENTS[dept.id])
+  }
+  if (cases.every((c) => progress.completed[c.id]?.bestRating === "S"))
+    earned.push("clean-sweep")
   return earned
+}
+
+/** XP earned so far in a department, and the most it can give. */
+export function departmentXp(
+  department: Department,
+  progress: Progress,
+  cases: CaseFile[] = CASES,
+): { earned: number; max: number } {
+  const inDept = cases.filter((c) => c.departmentId === department.id)
+  return {
+    earned: inDept.reduce(
+      (sum, c) => sum + xpFor(c, progress.completed[c.id]?.bestScore ?? 0),
+      0,
+    ),
+    max: inDept.reduce((sum, c) => sum + c.xp, 0),
+  }
+}
+
+/** Share of verdicts that were correct, 0–100, or null before any case. */
+export function accuracy(progress: Progress): number | null {
+  return progress.totalDecisions
+    ? Math.round((progress.correctDecisions / progress.totalDecisions) * 100)
+    : null
 }
 
 export function rankFor(xp: number): Rank {

@@ -1,6 +1,10 @@
 import { beforeEach, describe, expect, test, vi } from "vitest"
 
+import { CASES } from "@/game/data/cases/index.ts"
+import { ACHIEVEMENTS, RANKS } from "@/game/data/progression.ts"
+import { newProgress } from "@/game/rules.ts"
 import { mountApp } from "@/ui/app.ts"
+import { investigationScreen } from "@/ui/screens/investigation.ts"
 
 function click(root: HTMLElement, selector: string) {
   const el = root.querySelector<HTMLElement>(selector)
@@ -81,6 +85,12 @@ describe("ScamQuest UI", () => {
     click(root, '[data-key="submit-verdict"]')
 
     click(root, '[data-key="next"]')
+    expect(root.querySelector(".phone")).not.toBeNull()
+    click(root, '[data-key="open-verdict"]')
+    click(root, '[data-key="verdict-trust"]')
+    click(root, '[data-key="submit-verdict"]')
+
+    click(root, '[data-key="next"]')
     expect(root.querySelector(".listing")).not.toBeNull()
   })
 
@@ -100,7 +110,46 @@ describe("ScamQuest UI", () => {
   test("shows the dossier", () => {
     enlist()
     click(root, '[data-key="nav-dossier"]')
-    expect(root.querySelectorAll(".ladder li")).toHaveLength(5)
-    expect(root.querySelectorAll(".ach")).toHaveLength(4)
+    expect(root.querySelectorAll(".rank-node")).toHaveLength(RANKS.length)
+    expect(root.querySelectorAll(".ach-tile")).toHaveLength(ACHIEVEMENTS.length)
+    expect(root.querySelector('[data-key="export-save"]')).not.toBeNull()
   })
+
+  test("the sidebar reaches every main screen", () => {
+    enlist()
+    click(root, '[data-key="nav-department"]')
+    expect(root.querySelectorAll(".dept-tab")).toHaveLength(5)
+    expect(root.querySelectorAll(".case-tile")).toHaveLength(3)
+    click(root, '[data-key="nav-resources"]')
+    expect(root.querySelectorAll(".resource")).toHaveLength(4)
+    click(root, '[data-key="nav-hq"]')
+    expect(root.querySelector(".assignment")).not.toBeNull()
+  })
+})
+
+describe("evidence rendering", () => {
+  test.each(CASES.map((c) => [c.id, c] as const))(
+    "%s: every hotspot is clickable and no raw markup shows",
+    (_, c) => {
+      const out = investigationScreen({
+        screen: "investigation",
+        progress: newProgress("T"),
+        returning: true,
+        investigation: {
+          caseId: c.id,
+          flagged: new Set(),
+          inspected: new Set(),
+          verdictOpen: false,
+        },
+      }).value
+      const host = document.createElement("div")
+      host.innerHTML = out
+      const artifact = host.querySelector("article")!
+      expect(artifact.textContent).not.toContain("[[")
+      const ids = [...artifact.querySelectorAll<HTMLElement>(".hs")].map(
+        (el) => el.dataset.id,
+      )
+      expect(ids.sort()).toEqual(Object.keys(c.hotspots).sort())
+    },
+  )
 })

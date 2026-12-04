@@ -44,7 +44,7 @@ export function hqScreen({ progress }: UiState) {
         ${
           next
             ? html`
-                <article class="panel assignment">
+                <article class="panel assignment assignment--alert">
                   <div class="assignment__pulse" aria-hidden="true"></div>
                   <p class="eyebrow eyebrow--alert">● Incoming case</p>
                   <h2>
@@ -65,7 +65,7 @@ export function hqScreen({ progress }: UiState) {
                     data-id="${next.id}"
                     data-key="next-case"
                   >
-                    Open case file →
+                    Launch investigation →
                   </button>
                 </article>
               `
@@ -178,6 +178,27 @@ export function hqScreen({ progress }: UiState) {
               View dossier
             </button>
           </section>
+          <section class="panel feed" aria-labelledby="feed-title">
+            <h2 id="feed-title" class="eyebrow">Case activity feed</h2>
+            ${
+              closed
+                ? html`<ol class="feed__list mono">
+                    ${CASES.filter((c) => progress.completed[c.id])
+                      .slice(-5)
+                      .reverse()
+                      .map((c) => {
+                        const r = progress.completed[c.id]
+                        return html`<li
+                          class="feed__item feed__item--${r.bestRating}"
+                        >
+                          [${c.number}] ${c.title} closed · rating
+                          ${r.bestRating}
+                        </li>`
+                      })}
+                  </ol>`
+                : html`<p class="mono muted">[--:--] Awaiting first case…</p>`
+            }
+          </section>
           <section class="panel tip" aria-labelledby="tip-title">
             <h2 id="tip-title" class="eyebrow eyebrow--warn">Field tip</h2>
             <p>
@@ -196,56 +217,74 @@ export function departmentScreen({ progress, departmentId }: UiState) {
   const cases = casesIn(dept.id)
   return html`
     <main class="page">
-      <button
-        type="button"
-        class="back"
-        data-action="go"
-        data-screen="hq"
-        data-key="back"
-      >
-        ← Headquarters
-      </button>
-      <header class="dept-head">
-        <p class="eyebrow mono">${dept.code} · ${dept.difficulty}</p>
-        <h1>${dept.name}</h1>
-        <p class="muted">${dept.focus}</p>
+      <header class="page-head">
+        <p class="eyebrow">Case files</p>
+        <h1>Department &amp; Case Selection</h1>
       </header>
-      <div class="case-list">
-        ${
-          cases.length
-            ? cases.map((c) => {
-                const record = progress.completed[c.id]
-                return html`
-                  <article class="panel case-card">
-                    <div class="case-card__main">
-                      <p class="mono muted">CASE ${c.number}</p>
-                      <h2>${c.title}</h2>
-                      <p>${c.briefing}</p>
-                      <div class="row">
-                        ${threatPill(c.threatLevel)}
-                        <span class="pill pill--xp">${c.xp} XP</span>
-                        ${record ? html`<span class="mono muted">Best ${record.bestScore}/100 · ${record.attempts} attempt${record.attempts > 1 ? "s" : ""}</span>` : ""}
-                      </div>
-                    </div>
-                    <div class="case-card__side">
-                      ${record ? ratingBadge(record.bestRating, "lg") : html`<span class="stamp">NEW</span>`}
-                      <button
-                        type="button"
-                        class="btn ${record ? "btn--ghost" : "btn--primary"}"
-                        data-action="open-case"
-                        data-id="${c.id}"
-                        data-key="case-${c.id}"
-                      >
-                        ${record ? "Reopen" : "Investigate"}
-                      </button>
-                    </div>
-                  </article>
-                `
-              })
-            : html`<p class="panel muted">
-                No case files in this department yet.
-              </p>`
-        }
+
+      <nav class="dept-tabs" aria-label="Departments">
+        ${DEPARTMENTS.map((d) => {
+          const unlocked = isUnlocked(d, progress, CASES)
+          const inDept = casesIn(d.id)
+          const done = inDept.filter((c) => progress.completed[c.id]).length
+          return html`
+            <button
+              type="button"
+              class="dept-tab ${d.id === dept.id ? "is-active" : ""} ${unlocked ? "" : "is-locked"}"
+              data-action="open-dept"
+              data-id="${d.id}"
+              data-key="tab-${d.id}"
+              ${unlocked ? "" : html`aria-disabled="true"`}
+              ${d.id === dept.id ? html`aria-current="page"` : ""}
+            >
+              <span class="dept-tab__state mono"
+                >${unlocked ? "Accessible" : "🔒 Locked"}</span
+              >
+              <span class="dept-tab__name">${d.name}</span>
+              <span class="pill pill--diff-${d.difficulty.toLowerCase()}"
+                >${d.difficulty}</span
+              >
+              <span class="mono muted">${done}/${inDept.length} closed</span>
+            </button>
+          `
+        })}
+      </nav>
+
+      <p class="muted dept-focus">
+        <span class="mono">${dept.code}</span> · ${dept.focus}
+      </p>
+
+      <div class="case-grid">
+        ${cases.map((c) => {
+          const record = progress.completed[c.id]
+          return html`
+            <article class="panel case-tile">
+              <header class="row row--between">
+                <span class="mono muted">#${c.number}</span>
+                ${record ? ratingBadge(record.bestRating) : html`<span class="stamp">NEW</span>`}
+              </header>
+              <h2>${c.title}</h2>
+              <p class="case-tile__brief">${c.briefing}</p>
+              <div class="row">
+                ${threatPill(c.threatLevel)}
+                <span class="pill pill--xp">${c.xp} XP</span>
+              </div>
+              <p class="mono muted case-tile__status">
+                Status:
+                ${record ? `Closed · best ${record.bestScore}/100` : "Active"}
+              </p>
+              <button
+                type="button"
+                class="btn ${record ? "btn--ghost" : "btn--primary"}"
+                data-action="open-case"
+                data-id="${c.id}"
+                data-key="case-${c.id}"
+              >
+                ${record ? "Reopen case" : "Launch investigation"}
+              </button>
+            </article>
+          `
+        })}
       </div>
     </main>
   `

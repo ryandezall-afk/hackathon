@@ -24,7 +24,13 @@ import {
 } from "./rules.ts"
 
 export type Screen =
-  "boot" | "hq" | "department" | "investigation" | "results" | "dossier"
+  | "boot"
+  | "hq"
+  | "department"
+  | "investigation"
+  | "results"
+  | "dossier"
+  | "resources"
 
 export interface SessionEntity extends BaseEntity {
   screen: Screen
