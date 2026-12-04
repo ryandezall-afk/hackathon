@@ -1,4 +1,2 @@
-export type * from "./coin"
-export type * from "./game"
-export type * from "./player"
-export type * from "./score"
+export type * from "../src/game/entities.ts"
+export type * from "../src/game/model.ts"

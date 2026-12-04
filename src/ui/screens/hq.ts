@@ -1,8 +1,9 @@
+import { CASES } from "@/game/data/cases/index.ts"
+import { ACHIEVEMENTS, DEPARTMENTS } from "@/game/data/progression.ts"
+import { isUnlocked, mastery } from "@/game/rules.ts"
+
 import { meter, ratingBadge, threatPill } from "../components/common.ts"
 import { html } from "../dom.ts"
-import { isUnlocked, mastery } from "../mock/adapter.ts"
-import { CASES } from "../mock/cases.ts"
-import { ACHIEVEMENTS, DEPARTMENTS } from "../mock/progression.ts"
 import { casesIn, departmentById, type UiState } from "../state.ts"
 
 function greeting() {

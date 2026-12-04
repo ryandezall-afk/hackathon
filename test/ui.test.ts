@@ -12,6 +12,7 @@ describe("ScamQuest UI", () => {
   let root: HTMLElement
 
   beforeEach(() => {
+    localStorage.clear()
     document.body.innerHTML = '<div id="app"></div>'
     root = document.querySelector("#app")!
     window.scrollTo = vi.fn() as typeof window.scrollTo
@@ -40,11 +41,11 @@ describe("ScamQuest UI", () => {
   test("runs an investigation from evidence to results", () => {
     enlist()
     click(root, '[data-key="next-case"]')
-    expect(root.querySelector(".mail")).not.toBeNull()
+    expect(root.querySelector(".phone")).not.toBeNull()
 
     click(root, '.hs[data-id="sender"]')
     expect(root.querySelector(".inspector__label")?.textContent).toBe(
-      "Sender address",
+      "Sender number",
     )
     click(root, '[data-action="toggle-flag"]')
     expect(root.querySelector('.hs[data-id="sender"]')?.className).toContain(
@@ -66,7 +67,7 @@ describe("ScamQuest UI", () => {
     expect(root.querySelector(".verdict-review.is-correct")).not.toBeNull()
   })
 
-  test("renders the listing and chat viewers", () => {
+  test("renders the chat, email and listing viewers", () => {
     enlist()
     click(root, '[data-key="next-case"]')
     click(root, '[data-key="open-verdict"]')
@@ -74,13 +75,26 @@ describe("ScamQuest UI", () => {
     click(root, '[data-key="submit-verdict"]')
 
     click(root, '[data-key="next"]')
-    expect(root.querySelector(".listing")).not.toBeNull()
+    expect(root.querySelector(".mail")).not.toBeNull()
     click(root, '[data-key="open-verdict"]')
     click(root, '[data-key="verdict-report"]')
     click(root, '[data-key="submit-verdict"]')
 
     click(root, '[data-key="next"]')
-    expect(root.querySelector(".phone")).not.toBeNull()
+    expect(root.querySelector(".listing")).not.toBeNull()
+  })
+
+  test("keeps progress after a reload", () => {
+    enlist()
+    click(root, '[data-key="next-case"]')
+    click(root, '[data-key="open-verdict"]')
+    click(root, '[data-key="verdict-report"]')
+    click(root, '[data-key="submit-verdict"]')
+
+    document.body.innerHTML = '<div id="app"></div>'
+    root = document.querySelector("#app")!
+    mountApp(root)
+    expect(root.textContent).toContain("Falcon")
   })
 
   test("shows the dossier", () => {

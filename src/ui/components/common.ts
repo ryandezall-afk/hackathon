@@ -1,6 +1,7 @@
+import type { Progress, Rating } from "@/game/model.ts"
+import { nextRank, rankFor, rankProgress } from "@/game/rules.ts"
+
 import { html } from "../dom.ts"
-import { nextRank, rankFor, rankProgress } from "../mock/adapter.ts"
-import type { Progress, Rating } from "../model.ts"
 import type { Screen } from "../state.ts"
 
 export function logo(size: "sm" | "lg" = "sm") {

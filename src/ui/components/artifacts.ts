@@ -1,11 +1,12 @@
-import { type HotspotState, html, markup } from "../dom.ts"
 import type {
   Artifact,
   ChatArtifact,
   ChatMessage,
   EmailArtifact,
   ListingArtifact,
-} from "../model.ts"
+} from "@/game/model.ts"
+
+import { type HotspotState, html, markup } from "../dom.ts"
 
 /** Renders the piece of evidence being investigated. */
 export function renderArtifact(artifact: Artifact, state: HotspotState) {
@@ -49,7 +50,7 @@ function renderEmail(email: EmailArtifact, s: HotspotState) {
         email.attachments?.length
           ? html`<footer class="mail__attachments">
               ${email.attachments.map(
-                (a) => html`<span class="chip mono">📎 ${a}</span>`,
+                (a) => html`<span class="chip mono">📎 ${markup(a, s)}</span>`,
               )}
             </footer>`
           : ""

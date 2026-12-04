@@ -1,7 +1,8 @@
+import type { Decision } from "@/game/model.ts"
+
 import { renderArtifact } from "../components/artifacts.ts"
 import { threatPill } from "../components/common.ts"
 import { html } from "../dom.ts"
-import type { Decision } from "../model.ts"
 import { caseById, departmentById, type UiState } from "../state.ts"
 
 export const VERDICTS: {
