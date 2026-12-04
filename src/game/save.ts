@@ -4,7 +4,14 @@
  * another browser). Every save goes through `parseSave`, so a damaged or
  * hand-edited file can never put the game in a broken state.
  */
-import type { CaseRecord, Progress, Rating } from "./model.ts"
+import { findDailyCase, isDateKey } from "./daily.ts"
+import type {
+  CaseRecord,
+  DailyRecord,
+  Decision,
+  Progress,
+  Rating,
+} from "./model.ts"
 import { newProgress } from "./rules.ts"
 
 export const SAVE_KEY = "scamquest.save.v1"
@@ -37,6 +44,36 @@ function cleanRecord(v: unknown): CaseRecord | null {
   }
 }
 
+const DECISIONS: Decision[] = ["trust", "report"]
+
+/** A daily result, kept only if its date, case and verdict are real. */
+function cleanDaily(v: unknown): Record<string, DailyRecord> {
+  const daily: Record<string, DailyRecord> = {}
+  if (!isObject(v)) return daily
+  for (const [key, r] of Object.entries(v)) {
+    if (!isDateKey(key) || !isObject(r)) continue
+    const caseFile = findDailyCase(typeof r.caseId === "string" ? r.caseId : "")
+    const rating = RATINGS.find((x) => x === r.rating)
+    if (!caseFile || !rating || !DECISIONS.includes(r.decision as Decision))
+      continue
+    daily[key] = {
+      caseId: caseFile.id,
+      number: count(r.number),
+      score: Math.min(100, count(r.score)),
+      rating,
+      decision: r.decision as Decision,
+      decisionCorrect: r.decision === caseFile.correctDecision,
+      flagged: Array.isArray(r.flagged)
+        ? [...new Set(r.flagged)].filter(
+            (id): id is string =>
+              typeof id === "string" && id in caseFile.hotspots,
+          )
+        : [],
+    }
+  }
+  return daily
+}
+
 /** Keeps only well-formed fields; anything else falls back to a default. */
 function cleanProgress(v: unknown): Progress | null {
   if (!isObject(v) || typeof v.codename !== "string") return null
@@ -57,6 +94,7 @@ function cleanProgress(v: unknown): Progress | null {
     streak: count(v.streak),
     correctDecisions: correct,
     totalDecisions: Math.max(correct, count(v.totalDecisions)),
+    daily: cleanDaily(v.daily), // absent in saves from before the Daily Case
   }
 }
 

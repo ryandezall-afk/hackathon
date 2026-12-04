@@ -1,6 +1,7 @@
 import { Engine } from "@inglorious/engine/core/engine.js"
 
 import { createGameConfig } from "@/game/config.ts"
+import { dateKey, untilTomorrow } from "@/game/daily.ts"
 import type { EventPayloads } from "@/game/entities.ts"
 import type { Decision, DepartmentId } from "@/game/model.ts"
 import {
@@ -15,6 +16,7 @@ import { audioManager } from "./audio.ts"
 import { sidebar, topBar } from "./components/common.ts"
 import { type Html, html } from "./dom.ts"
 import { bootScreen } from "./screens/boot.ts"
+import { dailyScreen } from "./screens/daily.ts"
 import { dossierScreen } from "./screens/dossier.ts"
 import { departmentScreen, hqScreen } from "./screens/hq.ts"
 import { investigationScreen } from "./screens/investigation.ts"
@@ -35,6 +37,7 @@ const SCREENS: Record<Screen, (state: UiState) => Html> = {
   results: resultsScreen,
   dossier: dossierScreen,
   resources: resourcesScreen,
+  daily: dailyScreen,
 }
 
 const reducedMotion = () =>
@@ -66,6 +69,7 @@ export function mountApp(root: HTMLElement) {
 
   let shown: Screen | null = null
   let lastSaved = entities().progress
+  let today = dateKey(new Date())
 
   function render() {
     const current = entities()
@@ -75,7 +79,8 @@ export function mountApp(root: HTMLElement) {
         saveProgress(current.progress.progress)
       else clearProgress()
     }
-    const state = viewOf(current)
+    today = dateKey(new Date())
+    const state = viewOf(current, today)
 
     const entering = shown !== state.screen
     const focusKey = (document.activeElement as HTMLElement | null)?.dataset
@@ -89,7 +94,10 @@ export function mountApp(root: HTMLElement) {
       state.screen === "boot"
         ? body
         : html`<div class="shell">
-            ${sidebar(state.screen, state.departmentId)}
+            ${sidebar(state.screen, state.departmentId, {
+              playing: Boolean(state.investigation?.dailyKey),
+              pending: !state.progress.daily[today],
+            })}
             <div class="shell__main">${topBar(state.progress)} ${body}</div>
           </div>`
     ).value
@@ -142,6 +150,20 @@ export function mountApp(root: HTMLElement) {
     },
     "open-dept": (el) => send("departmentOpen", el.dataset.id as DepartmentId),
     "open-case": (el) => send("caseOpen", el.dataset.id!),
+    "start-daily": () => send("dailyStart", dateKey(new Date())),
+    "copy-share": async (el) => {
+      const text = root.querySelector("[data-share]")?.textContent ?? ""
+      try {
+        await navigator.clipboard.writeText(text)
+        el.textContent = "Copied!"
+      } catch {
+        // No clipboard access (an insecure page, or denied): select the text
+        // so the player can copy it themselves.
+        const pre = root.querySelector("[data-share]")
+        if (pre) window.getSelection()?.selectAllChildren(pre)
+        el.textContent = "Press Ctrl+C to copy"
+      }
+    },
     abort: () => {
       const inv = entities().investigation
       const dirty = inv.flagged.length || inv.inspected.length
@@ -217,6 +239,17 @@ export function mountApp(root: HTMLElement) {
   })
 
   render()
+
+  // Keep the Daily Case countdown current, and redraw when the day rolls over
+  // so the new case (and the sidebar's "New" pip) appear without a reload.
+  setInterval(() => {
+    if (dateKey(new Date()) !== today) render()
+    else
+      root.querySelectorAll("[data-countdown]").forEach((el) => {
+        el.textContent = untilTomorrow(new Date())
+      })
+  }, 30_000)
+
   return engine
 }
 
@@ -229,6 +262,7 @@ function titleFor(screen: Screen): string {
     results: "Case Report",
     dossier: "Profile",
     resources: "Resources",
+    daily: "Daily Case",
   }[screen]
 }
 

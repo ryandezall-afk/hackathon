@@ -1,3 +1,4 @@
+import { dailyNumber } from "@/game/daily.ts"
 import type { Decision } from "@/game/model.ts"
 
 import { renderArtifact } from "../components/artifacts.ts"
@@ -14,25 +15,13 @@ export const VERDICTS: {
   {
     id: "trust",
     label: "Trust",
-    hint: "It's legitimate. Act on it normally.",
+    hint: "It's genuine. Act on it normally.",
     icon: "✓",
-  },
-  {
-    id: "investigate",
-    label: "Verify",
-    hint: "Check through an independent, trusted channel first.",
-    icon: "⇄",
-  },
-  {
-    id: "ignore",
-    label: "Ignore",
-    hint: "Don't engage. Delete it and move on.",
-    icon: "⊘",
   },
   {
     id: "report",
     label: "Report",
-    hint: "It's a scam. Report it and warn others.",
+    hint: "It's a scam. Don't engage: report it and warn others.",
     icon: "⚑",
   },
 ]
@@ -52,7 +41,11 @@ export function investigationScreen({ investigation }: UiState) {
         </button>
         <div class="inv-head__title">
           <p class="eyebrow mono">
-            Case ${c.number} · ${departmentById(c.departmentId).name}
+            ${
+              investigation.dailyKey
+                ? `Daily Case #${dailyNumber(investigation.dailyKey)} · one attempt`
+                : `Case ${c.number} · ${departmentById(c.departmentId).name}`
+            }
           </p>
           <h1>${c.title}</h1>
         </div>

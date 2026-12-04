@@ -94,6 +94,7 @@ export function newProgress(codename = ""): Progress {
     streak: 0,
     correctDecisions: 0,
     totalDecisions: 0,
+    daily: {},
   }
 }
 
@@ -159,8 +160,6 @@ function earnedAchievements(
   if (progress.streak >= 3) earned.push("hot-streak")
   if (scored.decisionCorrect && caseFile.correctDecision === "trust")
     earned.push("good-faith")
-  if (scored.decisionCorrect && caseFile.correctDecision === "investigate")
-    earned.push("trust-but-verify")
 
   for (const dept of DEPARTMENTS) {
     const inDept = cases.filter((c) => c.departmentId === dept.id)

@@ -71,10 +71,6 @@ const realCode: CaseFile = {
   decisionFeedback: {
     trust:
       "Correct. The citizen requested this code themselves, and it came from the bank's usual short code. Using it in the app is safe, as long as they never share it.",
-    investigate:
-      "Caution is good, but this message was expected and has no warning signs. Not every message is a scam; learning to recognise genuine ones matters too.",
-    ignore:
-      "Ignoring it just means the citizen can't sign in. Nothing here is suspicious.",
     report:
       "Reporting a genuine message wastes the fraud team's time. This code was requested by the citizen and came from the real bank.",
   },

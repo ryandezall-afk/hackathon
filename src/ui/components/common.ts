@@ -61,15 +61,26 @@ export function ratingBadge(rating: Rating, size: "sm" | "lg" = "sm") {
 
 const NAV: { screen: Screen; label: string; icon: string }[] = [
   { screen: "hq", label: "Dashboard", icon: "▦" },
+  { screen: "daily", label: "Daily Case", icon: "◷" },
   { screen: "department", label: "Cases", icon: "▤" },
   { screen: "dossier", label: "Profile", icon: "◎" },
   { screen: "resources", label: "Resources", icon: "❏" },
 ]
 
-/** Left-hand navigation, as in the reference designs. */
-export function sidebar(screen: Screen, departmentId?: string) {
+/**
+ * Left-hand navigation, as in the reference designs. `daily.playing` keeps
+ * "Daily Case" highlighted during a daily investigation; `daily.pending`
+ * marks today's case as not yet played.
+ */
+export function sidebar(
+  screen: Screen,
+  departmentId?: string,
+  daily: { playing?: boolean; pending?: boolean } = {},
+) {
   const current = (target: Screen) =>
-    target === screen || (target === "department" && screen === "investigation")
+    target === screen ||
+    (screen === "investigation" &&
+      target === (daily.playing ? "daily" : "department"))
   return html`
     <aside class="sidebar">
       <div class="sidebar__brand">
@@ -95,6 +106,13 @@ export function sidebar(screen: Screen, departmentId?: string) {
                 >${item.icon}</span
               >
               ${item.label}
+              ${
+                item.screen === "daily" && daily.pending
+                  ? html`<span class="side-link__pip mono"
+                      ><span class="sr-only">: </span>New</span
+                    >`
+                  : ""
+              }
             </button>`,
         )}
       </nav>

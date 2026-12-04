@@ -183,3 +183,45 @@ describe("evidence rendering", () => {
     },
   )
 })
+
+describe("Daily Case UI", () => {
+  let root: HTMLElement
+
+  beforeEach(() => {
+    localStorage.clear()
+    document.body.innerHTML = '<div id="app"></div>'
+    root = document.querySelector("#app")!
+    window.scrollTo = vi.fn() as typeof window.scrollTo
+    mountApp(root)
+    root.querySelector<HTMLInputElement>("#codename")!.value = "Falcon"
+    root
+      .querySelector<HTMLFormElement>("form")!
+      .dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }))
+  })
+
+  test("plays today's case from the sidebar and shows a shareable result", () => {
+    const nav = () => root.querySelector('[data-key="nav-daily"]')!
+    expect(nav().textContent).toContain("New")
+
+    click(root, '[data-key="nav-daily"]')
+    expect(root.querySelector("h1")?.textContent).toBe("Daily Case")
+    click(root, '[data-key="start-daily"]')
+    expect(root.querySelector(".inv-head .eyebrow")?.textContent).toContain(
+      "Daily Case #",
+    )
+    expect(nav().classList.contains("is-active")).toBe(true)
+
+    click(root, '[data-key="open-verdict"]')
+    expect(root.querySelectorAll(".verdict")).toHaveLength(2)
+    click(root, '[data-key="verdict-report"]')
+    click(root, '[data-key="submit-verdict"]')
+
+    expect(root.querySelector("h1")?.textContent).toBe("Daily Case")
+    expect(root.querySelector("[data-share]")?.textContent).toContain(
+      "ScamQuest Daily #",
+    )
+    expect(root.querySelectorAll(".sq").length).toBeGreaterThan(0)
+    expect(root.querySelector('[data-key="start-daily"]')).toBeNull()
+    expect(nav().textContent).not.toContain("New")
+  })
+})
