@@ -97,10 +97,14 @@ export function newProgress(codename = ""): Progress {
   }
 }
 
-/** XP scales with score. Replaying a case only pays for beating your best. */
+/** Minimum score (B rating) required to earn XP from a case. */
+export const PASSING_SCORE = 60
+
+/** XP scales with score (B or better required). Replaying only pays for beating your best. */
 export function xpFor(caseFile: CaseFile, score: number, bestBefore = 0) {
+  if (score < PASSING_SCORE) return 0
   const earned = (caseFile.xp * score) / 100
-  const already = (caseFile.xp * bestBefore) / 100
+  const already = bestBefore >= PASSING_SCORE ? (caseFile.xp * bestBefore) / 100 : 0
   return Math.max(0, Math.round(earned - already))
 }
 
@@ -210,18 +214,13 @@ export function rankProgress(xp: number): number {
   return next ? (xp - current.minXp) / (next.minXp - current.minXp) : 1
 }
 
-/** A department opens once any case in the previous one is closed. */
+/** A department opens once the player reaches its XP threshold. */
 export function isUnlocked(
   department: Department,
   progress: Progress,
-  cases: CaseFile[],
+  _cases?: CaseFile[],
 ): boolean {
-  const index = DEPARTMENTS.findIndex((d) => d.id === department.id)
-  if (index <= 0) return true
-  const previous = DEPARTMENTS[index - 1]
-  return cases.some(
-    (c) => c.departmentId === previous.id && progress.completed[c.id],
-  )
+  return progress.xp >= department.unlockXp
 }
 
 /** Average best score in a department, or null if untouched. */

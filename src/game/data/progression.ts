@@ -14,6 +14,7 @@ export const DEPARTMENTS: Department[] = [
     focus: "Phishing and suspicious communications",
     difficulty: "Beginner",
     category: "Phishing",
+    unlockXp: 0,
   },
   {
     id: "marketplace-crimes",
@@ -22,6 +23,7 @@ export const DEPARTMENTS: Department[] = [
     focus: "Online buying and selling fraud",
     difficulty: "Intermediate",
     category: "Marketplace",
+    unlockXp: 60,
   },
   {
     id: "identity-crisis",
@@ -30,6 +32,7 @@ export const DEPARTMENTS: Department[] = [
     focus: "Impersonation and identity theft",
     difficulty: "Intermediate",
     category: "Impersonation",
+    unlockXp: 400,
   },
   {
     id: "money-trap",
@@ -38,6 +41,7 @@ export const DEPARTMENTS: Department[] = [
     focus: "Investment and employment scams",
     difficulty: "Advanced",
     category: "Financial",
+    unlockXp: 750,
   },
   {
     id: "master-deception",
@@ -46,6 +50,7 @@ export const DEPARTMENTS: Department[] = [
     focus: "Sophisticated multi-stage scams",
     difficulty: "Expert",
     category: "Advanced Threats",
+    unlockXp: 1150,
   },
 ]
 

@@ -24,6 +24,8 @@ export interface Department {
   /** Mastery category tracked on the profile screen. */
   category: string
   code: string
+  /** Minimum total XP required to unlock this department. */
+  unlockXp: number
 }
 
 export type Decision = "trust" | "investigate" | "ignore" | "report"
