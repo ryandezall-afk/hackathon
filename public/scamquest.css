@@ -643,6 +643,66 @@ h1:focus {
   margin: 0;
 }
 
+/* Re-renders within the boot screen (asking to start over, and after it)
+   show the panel at once instead of replaying the intro. */
+.screen:not(.screen--enter) .boot__log li,
+.screen:not(.screen--enter) .boot__form,
+.screen:not(.screen--enter) .boot__welcome {
+  opacity: 1;
+  animation: none;
+}
+
+.boot__new,
+.boot__backup {
+  justify-self: center;
+  color: var(--text-2);
+  border-color: transparent;
+}
+
+.boot__new:hover,
+.boot__backup:hover {
+  color: var(--text);
+}
+
+.boot__confirm {
+  display: grid;
+  gap: 0.9rem;
+  padding: 1.1rem 1.2rem;
+  text-align: left;
+  background: var(--amber-bg);
+  border: 1px solid var(--amber);
+  border-radius: var(--radius-sm);
+  animation: enter 0.3s var(--ease);
+}
+
+.boot__confirm p {
+  margin: 0;
+}
+
+.boot__loss {
+  display: grid;
+  gap: 0.25rem;
+  margin: 0;
+  padding: 0.7rem 0.9rem;
+  list-style: none;
+  font-size: 0.85rem;
+  color: var(--text-2);
+  background: rgb(0 0 0 / 30%);
+  border-radius: var(--radius-sm);
+}
+
+.boot__actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.6rem;
+}
+
+@media (width <= 480px) {
+  .boot__actions {
+    grid-template-columns: 1fr;
+  }
+}
+
 .boot__input {
   display: flex;
   align-items: center;

@@ -117,8 +117,23 @@ export function mountApp(root: HTMLElement) {
     root.querySelector<HTMLElement>('[data-key="open-verdict"]')?.focus()
   }
 
+  const focus = (selector: string) =>
+    root.querySelector<HTMLElement>(selector)?.focus()
+
   const actions: Record<string, (el: HTMLElement) => void> = {
     go: (el) => send("screenGo", el.dataset.screen as Screen),
+    "new-agent": () => {
+      send("newAgentAsk")
+      focus('[data-key="cancel-new"]')
+    },
+    "cancel-new": () => {
+      send("newAgentCancel")
+      focus('[data-key="continue"]')
+    },
+    "confirm-new": () => {
+      send("progressReset")
+      focus("#codename")
+    },
     "open-dept": (el) => send("departmentOpen", el.dataset.id as DepartmentId),
     "open-case": (el) => send("caseOpen", el.dataset.id!),
     abort: () => {
@@ -190,9 +205,9 @@ export function mountApp(root: HTMLElement) {
   })
 
   document.addEventListener("keydown", (event) => {
-    if (event.key === "Escape" && entities().investigation.verdictOpen) {
-      closeVerdict()
-    }
+    if (event.key !== "Escape") return
+    if (entities().investigation.verdictOpen) closeVerdict()
+    else if (entities().session.confirmingNew) actions["cancel-new"](root)
   })
 
   render()

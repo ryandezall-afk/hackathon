@@ -37,6 +37,36 @@ describe("ScamQuest UI", () => {
     expect(root.querySelectorAll(".dept.is-locked").length).toBeGreaterThan(0)
   })
 
+  test("starting a new agent warns, then erases the saved one", () => {
+    enlist("Demo")
+    // Come back later: the saved agent is welcomed back.
+    document.body.innerHTML = '<div id="app"></div>'
+    root = document.querySelector("#app")!
+    mountApp(root)
+    expect(root.querySelector(".boot__welcome")?.textContent).toContain(
+      "Agent Demo",
+    )
+
+    click(root, '[data-key="new-agent"]')
+    expect(root.querySelector(".boot__confirm")?.textContent).toContain(
+      "can't be recovered",
+    )
+    expect(document.activeElement?.getAttribute("data-key")).toBe("cancel-new")
+    expect(root.querySelector('[data-key="export-save"]')).not.toBeNull()
+
+    click(root, '[data-key="cancel-new"]')
+    expect(root.querySelector(".boot__confirm")).toBeNull()
+    expect(localStorage.getItem("scamquest.save.v1")).toContain("Demo")
+
+    click(root, '[data-key="new-agent"]')
+    click(root, '[data-key="confirm-new"]')
+    expect(root.querySelector("#codename")).not.toBeNull()
+    expect(localStorage.getItem("scamquest.save.v1")).toBeNull()
+
+    enlist("Falcon")
+    expect(root.querySelector("h1")?.textContent).toContain("Agent Falcon")
+  })
+
   test("escapes the codename", () => {
     enlist("<img src=x>")
     expect(root.querySelector("img")).toBeNull()

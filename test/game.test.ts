@@ -98,6 +98,25 @@ describe("engine game loop", () => {
     game.check(inv().caseId === null, "the investigation is cleared")
   })
 
+  test("starting a new agent asks first, and can be cancelled", () => {
+    send("screenGo", "boot")
+    send("newAgentAsk")
+    game.check(session().confirmingNew === true, "the warning shows")
+    send("newAgentCancel")
+    game.check(session().confirmingNew === false, "the warning closes")
+    game.check(progress().codename === "Falcon", "the agent is kept")
+  })
+
+  test("confirming a new agent erases the old one", () => {
+    send("screenGo", "boot")
+    send("newAgentAsk")
+    send("progressReset")
+    game.check(progress().codename === "", "no agent")
+    game.check(progress().xp === 0, "no XP")
+    game.check(session().returning === false, "the enlist form shows")
+    game.check(session().confirmingNew === false, "the warning is gone")
+  })
+
   test("reset erases progress", () => {
     send("progressReset")
     game.check(progress().codename === "", "no agent")

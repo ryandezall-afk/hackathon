@@ -36,6 +36,8 @@ export interface SessionEntity extends BaseEntity {
   screen: Screen
   /** True once an agent has enlisted (or a save was loaded). */
   returning: boolean
+  /** True while the boot screen asks to confirm erasing the saved agent. */
+  confirmingNew?: boolean
   departmentId?: DepartmentId
   outcome?: Outcome
 }
@@ -57,6 +59,8 @@ export interface ProgressEntity extends BaseEntity {
 export interface EventPayloads {
   agentEnlist: string
   screenGo: Screen
+  newAgentAsk: void
+  newAgentCancel: void
   departmentOpen: DepartmentId
   caseOpen: string
   caseAbort: void
@@ -89,6 +93,8 @@ function departmentUnlocked(id: DepartmentId, progress: Progress) {
 export const Session: {
   agentEnlist: Handler<SessionEntity, string>
   screenGo: Handler<SessionEntity, Screen>
+  newAgentAsk: Handler<SessionEntity>
+  newAgentCancel: Handler<SessionEntity>
   departmentOpen: Handler<SessionEntity, DepartmentId>
   caseOpen: Handler<SessionEntity, string>
   caseAbort: Handler<SessionEntity>
@@ -106,6 +112,18 @@ export const Session: {
     if (screen === "investigation" || screen === "results") return
     if (screen !== "boot" && !entity.returning) return
     entity.screen = screen
+    entity.confirmingNew = false
+  },
+
+  // Starting over is confirmed on the boot screen; confirming notifies
+  // progressReset, which erases the saved agent.
+  newAgentAsk(entity) {
+    if (entity.screen === "boot" && entity.returning)
+      entity.confirmingNew = true
+  },
+
+  newAgentCancel(entity) {
+    entity.confirmingNew = false
   },
 
   departmentOpen(entity, id, api) {
@@ -139,6 +157,7 @@ export const Session: {
   progressReset(entity) {
     entity.screen = "boot"
     entity.returning = false
+    entity.confirmingNew = false
     entity.departmentId = undefined
     entity.outcome = undefined
   },
