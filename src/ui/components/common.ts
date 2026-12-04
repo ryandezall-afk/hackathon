@@ -1,6 +1,7 @@
 import type { Progress, Rating } from "@/game/model.ts"
 import { nextRank, rankFor, rankProgress } from "@/game/rules.ts"
 
+import { audioManager } from "../audio.ts"
 import { html } from "../dom.ts"
 import type { Screen } from "../state.ts"
 
@@ -122,6 +123,16 @@ export function topBar(progress: Progress) {
           >
         </div>
       </div>
+      <button
+        type="button"
+        class="nav-link"
+        data-action="toggle-mute"
+        data-key="toggle-mute"
+        aria-pressed="${audioManager.isMuted}"
+        aria-label="${audioManager.isMuted ? "Unmute music" : "Mute music"}"
+      >
+        ${audioManager.isMuted ? "Sound: Off" : "Sound: On"}
+      </button>
       <div class="agent">
         <span class="agent__avatar" aria-hidden="true">◉</span>
         <div class="agent__id">

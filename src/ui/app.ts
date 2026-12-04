@@ -11,6 +11,7 @@ import {
   saveProgress,
 } from "@/game/save.ts"
 
+import { audioManager } from "./audio.ts"
 import { sidebar, topBar } from "./components/common.ts"
 import { type Html, html } from "./dom.ts"
 import { bootScreen } from "./screens/boot.ts"
@@ -95,6 +96,7 @@ export function mountApp(root: HTMLElement) {
 
     if (entering) {
       shown = state.screen
+      audioManager.playForScreen(state.screen)
       window.scrollTo({ top: 0 })
       document.title = `ScamQuest · ${titleFor(state.screen)}`
       const first = root.querySelector<HTMLElement>("[autofocus], h1")
@@ -133,6 +135,10 @@ export function mountApp(root: HTMLElement) {
     "confirm-new": () => {
       send("progressReset")
       focus("#codename")
+    },
+    "toggle-mute": () => {
+      audioManager.toggleMute()
+      render()
     },
     "open-dept": (el) => send("departmentOpen", el.dataset.id as DepartmentId),
     "open-case": (el) => send("caseOpen", el.dataset.id!),
