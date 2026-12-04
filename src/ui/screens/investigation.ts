@@ -1,7 +1,7 @@
 import type { Decision } from "@/game/model.ts"
 
 import { renderArtifact } from "../components/artifacts.ts"
-import { threatPill } from "../components/common.ts"
+import { meter, threatPill } from "../components/common.ts"
 import { html } from "../dom.ts"
 import { caseById, departmentById, type UiState } from "../state.ts"
 
@@ -58,7 +58,13 @@ export function investigationScreen({ investigation }: UiState) {
         </div>
         <div class="inv-head__meta">
           ${threatPill(c.threatLevel)}
-          <span class="mono muted">Examined ${inspected.size}/${total}</span>
+          <div class="inv-progress">
+            <span class="mono muted"
+              >Investigation progress · ${inspected.size}/${total}
+              examined</span
+            >
+            ${meter(total ? inspected.size / total : 0, "", "Investigation progress")}
+          </div>
         </div>
       </header>
 

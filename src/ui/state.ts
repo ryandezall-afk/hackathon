@@ -36,6 +36,8 @@ export interface UiState {
   screen: Screen
   progress: Progress
   returning: boolean
+  /** The boot screen is asking to confirm erasing the saved agent. */
+  confirmingNew?: boolean
   departmentId?: DepartmentId
   investigation?: Investigation
   outcome?: Outcome
@@ -56,6 +58,7 @@ export function viewOf({
     screen: session.screen,
     progress: progress.progress,
     returning: session.returning,
+    confirmingNew: Boolean(session.confirmingNew),
     departmentId: session.departmentId,
     outcome: session.outcome,
     investigation: inv.caseId

@@ -58,48 +58,100 @@ export function ratingBadge(rating: Rating, size: "sm" | "lg" = "sm") {
   >`
 }
 
-export function topBar(progress: Progress, screen: Screen) {
+const NAV: { screen: Screen; label: string; icon: string }[] = [
+  { screen: "hq", label: "Dashboard", icon: "▦" },
+  { screen: "department", label: "Cases", icon: "▤" },
+  { screen: "dossier", label: "Profile", icon: "◎" },
+  { screen: "resources", label: "Resources", icon: "❏" },
+]
+
+/** Left-hand navigation, as in the reference designs. */
+export function sidebar(screen: Screen, departmentId?: string) {
+  const current = (target: Screen) =>
+    target === screen || (target === "department" && screen === "investigation")
+  return html`
+    <aside class="sidebar">
+      <div class="sidebar__brand">
+        ${logo()}
+        <span class="sidebar__org mono">Cyber Intelligence</span>
+      </div>
+      <nav class="sidebar__nav" aria-label="Main">
+        ${NAV.map(
+          (item) =>
+            html`<button
+              type="button"
+              class="side-link ${current(item.screen) ? "is-active" : ""}"
+              ${
+                item.screen === "department"
+                  ? html`data-action="open-dept"
+                    data-id="${departmentId ?? "digital-deception"}"`
+                  : html`data-action="go" data-screen="${item.screen}"`
+              }
+              data-key="nav-${item.screen}"
+              ${current(item.screen) ? html`aria-current="page"` : ""}
+            >
+              <span class="side-link__icon" aria-hidden="true"
+                >${item.icon}</span
+              >
+              ${item.label}
+            </button>`,
+        )}
+      </nav>
+      <p class="sidebar__status mono">
+        <span class="dot" aria-hidden="true"></span> Status: <b>Online</b>
+        <span class="sidebar__saved">Progress auto-saved</span>
+      </p>
+    </aside>
+  `
+}
+
+/** Header bar with the agent's rank and XP. */
+export function topBar(progress: Progress) {
   const rank = rankFor(progress.xp)
   const next = nextRank(progress.xp)
-  const nav = (target: Screen, label: string) =>
-    html`<button
-      type="button"
-      class="nav-link ${screen === target ? "is-active" : ""}"
-      data-action="go"
-      data-screen="${target}"
-      data-key="nav-${target}"
-      ${screen === target ? html`aria-current="page"` : ""}
-    >
-      ${label}
-    </button>`
-
   return html`
     <header class="topbar">
-      <div class="topbar__brand">
-        ${logo()}
-        <span class="topbar__org mono">Cyber Intelligence</span>
+      <div class="rank-chip">
+        <span class="rank-chip__seal" aria-hidden="true">⛨</span>
+        <div class="rank-chip__body">
+          <span class="rank-chip__title">${rank.title}</span>
+          ${meter(rankProgress(progress.xp), "", "Progress to next rank")}
+          <span class="mono rank-chip__xp"
+            >XP:
+            ${progress.xp}${next ? html` / ${next.minXp} to ${next.title}` : " · Max rank"}</span
+          >
+        </div>
       </div>
-      <nav class="topbar__nav" aria-label="Main">
-        ${nav("hq", "Headquarters")} ${nav("dossier", "Dossier")}
-      </nav>
       <div class="agent">
+        <span class="agent__avatar" aria-hidden="true">◉</span>
         <div class="agent__id">
           <span class="agent__name">Agent ${progress.codename}</span>
-          <span class="agent__rank mono">${rank.title}</span>
-        </div>
-        <div class="agent__xp">
-          ${meter(rankProgress(progress.xp), "", "Progress to next rank")}
-          <span class="mono"
-            >${progress.xp} XP${next ? html` / ${next.minXp}` : " · MAX"}</span
-          >
+          <span class="agent__rank mono">SCI investigator</span>
         </div>
       </div>
     </header>
   `
 }
 
+/** A panel heading in the reference style: uppercase label and a rule. */
+export function panelHead(id: string, title: string, aside: unknown = "") {
+  return html`<header class="panel__head">
+    <h2 id="${id}">${title}</h2>
+    ${aside}
+  </header>`
+}
+
+const THREAT_ICON: Record<string, string> = {
+  Low: "●",
+  Moderate: "▲",
+  High: "⚠",
+  Critical: "⚠",
+}
+
 export function threatPill(level: string) {
-  return html`<span class="pill pill--threat-${level.toLowerCase()}"
-    >${level} threat</span
+  return html`<span
+    class="pill pill--threat pill--threat-${level.toLowerCase()}"
+    ><span aria-hidden="true">${THREAT_ICON[level] ?? "●"}</span> ${level}
+    threat</span
   >`
 }

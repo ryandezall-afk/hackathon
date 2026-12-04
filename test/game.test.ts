@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, test } from "vitest"
 
 import { createGameConfig } from "@/game/config.ts"
 import { CASES, findCase } from "@/game/data/cases/index.ts"
-import { DEPARTMENTS } from "@/game/data/progression.ts"
+import { DEPARTMENTS, RANKS } from "@/game/data/progression.ts"
 import type {
   InvestigationEntity,
   ProgressEntity,
@@ -11,6 +11,7 @@ import type {
 } from "@/game/entities.ts"
 import type { CaseFile } from "@/game/model.ts"
 import { applyResult, newProgress, ratingFor, scoreCase } from "@/game/rules.ts"
+import { parseSave, serializeSave } from "@/game/save.ts"
 
 const redFlagsOf = (c: CaseFile) =>
   Object.entries(c.hotspots)
@@ -97,6 +98,25 @@ describe("engine game loop", () => {
     game.check(inv().caseId === null, "the investigation is cleared")
   })
 
+  test("starting a new agent asks first, and can be cancelled", () => {
+    send("screenGo", "boot")
+    send("newAgentAsk")
+    game.check(session().confirmingNew === true, "the warning shows")
+    send("newAgentCancel")
+    game.check(session().confirmingNew === false, "the warning closes")
+    game.check(progress().codename === "Falcon", "the agent is kept")
+  })
+
+  test("confirming a new agent erases the old one", () => {
+    send("screenGo", "boot")
+    send("newAgentAsk")
+    send("progressReset")
+    game.check(progress().codename === "", "no agent")
+    game.check(progress().xp === 0, "no XP")
+    game.check(session().returning === false, "the enlist form shows")
+    game.check(session().confirmingNew === false, "the warning is gone")
+  })
+
   test("reset erases progress", () => {
     send("progressReset")
     game.check(progress().codename === "", "no agent")
@@ -162,7 +182,8 @@ describe("case content", () => {
       const marked = [...textOf(c).matchAll(HOTSPOT)].map((m) => m[1])
       expect(new Set(marked).size).toBe(marked.length)
       expect(marked.sort()).toEqual(Object.keys(c.hotspots).sort())
-      expect(redFlagsOf(c).length).toBeGreaterThan(0)
+      // Genuine messages (Trust) have no red flags: the test is not flagging.
+      expect(redFlagsOf(c).length > 0).toBe(c.correctDecision !== "trust")
       expect(c.decisionFeedback[c.correctDecision]).toBeTruthy()
     },
   )
@@ -173,7 +194,59 @@ describe("case content", () => {
       expect(CASES.some((c) => c.departmentId === d.id)).toBe(true)
   })
 
-  test("verdicts are not all the same", () => {
-    expect(new Set(CASES.map((c) => c.correctDecision)).size).toBeGreaterThan(1)
+  test("every verdict is the right answer somewhere", () => {
+    expect(new Set(CASES.map((c) => c.correctDecision))).toEqual(
+      new Set(["trust", "investigate", "ignore", "report"]),
+    )
+  })
+
+  test("three cases per department, and the top rank is reachable", () => {
+    for (const d of DEPARTMENTS)
+      expect(CASES.filter((c) => c.departmentId === d.id)).toHaveLength(3)
+    const maxXp = CASES.reduce((sum, c) => sum + c.xp, 0)
+    expect(maxXp).toBeGreaterThanOrEqual(RANKS[RANKS.length - 1].minXp / 0.85)
+  })
+})
+
+describe("save files", () => {
+  const progress = applyResult(
+    newProgress("Falcon"),
+    CASES[0],
+    scoreCase(CASES[0], [], "report"),
+  ).progress
+
+  test("a save round-trips", () => {
+    expect(parseSave(serializeSave(progress))).toEqual(progress)
+  })
+
+  test("early saves (bare progress) still load", () => {
+    expect(parseSave(JSON.stringify(progress))).toEqual(progress)
+  })
+
+  test("broken or foreign files are rejected", () => {
+    expect(parseSave("not json")).toBeNull()
+    expect(parseSave(JSON.stringify({ hello: "world" }))).toBeNull()
+    expect(
+      parseSave(JSON.stringify({ game: "scamquest", version: 99, progress })),
+    ).toBeNull()
+  })
+
+  test("bad values are cleaned instead of trusted", () => {
+    const loaded = parseSave(
+      JSON.stringify({
+        game: "scamquest",
+        version: 1,
+        progress: {
+          codename: "A".repeat(40),
+          xp: -50,
+          completed: { "dd-001": { bestScore: 900, bestRating: "Z" } },
+          achievements: ["first-case", 7, "first-case"],
+        },
+      }),
+    )!
+    expect(loaded.codename).toHaveLength(18)
+    expect(loaded.xp).toBe(0)
+    expect(loaded.completed).toEqual({})
+    expect(loaded.achievements).toEqual(["first-case"])
   })
 })

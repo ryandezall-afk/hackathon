@@ -77,7 +77,7 @@ function renderChat(chat: ChatArtifact, s: HotspotState) {
         <span class="avatar" aria-hidden="true">?</span>
         <div>
           <strong>${markup(chat.contact, s)}</strong>
-          <small>${chat.platform} · ${chat.contactMeta}</small>
+          <small>${chat.platform} · ${markup(chat.contactMeta, s)}</small>
         </div>
       </header>
       <div class="phone__thread">${renderMessages(chat.messages, s)}</div>
@@ -108,7 +108,7 @@ function renderListing(listing: ListingArtifact, s: HotspotState) {
           <h2>${listing.title}</h2>
           <p class="listing__price">${markup(listing.price, s)}</p>
           <p class="listing__market mono">${listing.marketPrice}</p>
-          <p class="muted">📍 ${listing.location}</p>
+          <p class="muted">📍 ${markup(listing.location, s)}</p>
           <div class="listing__seller">
             <span class="avatar" aria-hidden="true">${listing.seller[0]}</span>
             <div>

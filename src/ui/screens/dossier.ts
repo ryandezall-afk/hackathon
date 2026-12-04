@@ -1,58 +1,120 @@
 import { CASES } from "@/game/data/cases/index.ts"
 import { ACHIEVEMENTS, DEPARTMENTS, RANKS } from "@/game/data/progression.ts"
-import { isUnlocked, mastery, rankFor } from "@/game/rules.ts"
+import {
+  accuracy,
+  departmentXp,
+  isUnlocked,
+  mastery,
+  rankFor,
+} from "@/game/rules.ts"
 
-import { meter, ratingBadge } from "../components/common.ts"
+import { meter, panelHead, ratingBadge } from "../components/common.ts"
 import { html } from "../dom.ts"
 import type { UiState } from "../state.ts"
 
+/** Profile & Investigator Rank, following the reference design. */
 export function dossierScreen({ progress }: UiState) {
   const rank = rankFor(progress.xp)
+  const top = RANKS[RANKS.length - 1]
+  const acc = accuracy(progress)
+
   return html`
     <main class="page dossier">
-      <header class="dossier__head">
-        <div class="badge-card panel">
-          <span class="badge-card__seal" aria-hidden="true">SCI</span>
-          <div>
-            <p class="eyebrow">Investigator dossier</p>
-            <h1>Agent ${progress.codename}</h1>
-            <p class="mono">${rank.title} · ${progress.xp} XP</p>
-          </div>
-        </div>
+      <header class="page-head">
+        <p class="eyebrow">Investigator dossier</p>
+        <h1>Profile &amp; Investigator Rank</h1>
       </header>
 
-      <div class="dossier__grid">
-        <section class="panel" aria-labelledby="ranks-title">
-          <h2 id="ranks-title" class="eyebrow">Rank ladder</h2>
-          <ol class="ladder">
-            ${RANKS.map(
-              (r) => html`
-                <li
-                  class="${progress.xp >= r.minXp ? "is-reached" : ""} ${r === rank ? "is-current" : ""}"
-                >
-                  <span>${r.title}</span
-                  ><span class="mono muted">${r.minXp} XP</span>
-                </li>
-              `,
-            )}
-          </ol>
-        </section>
+      <section class="panel profile" aria-labelledby="profile-title">
+        <div class="profile__id">
+          <span class="profile__seal" aria-hidden="true">SCI</span>
+          <div>
+            <h2 id="profile-title" class="profile__name mono">
+              AGENT_${progress.codename.toUpperCase()}
+            </h2>
+            <p class="mono muted">
+              Total XP: ${progress.xp} / ${top.minXp} · ${rank.title}
+            </p>
+          </div>
+        </div>
+        <ol class="rank-track" aria-label="Rank progression">
+          ${RANKS.map((r, i) => {
+            const reached = progress.xp >= r.minXp
+            const nextMin = RANKS[i + 1]?.minXp
+            const fill = !nextMin
+              ? 0
+              : Math.max(
+                  0,
+                  Math.min(1, (progress.xp - r.minXp) / (nextMin - r.minXp)),
+                )
+            return html`
+              <li
+                class="rank-node ${reached ? "is-reached" : ""} ${r === rank ? "is-current" : ""}"
+                style="--fill:${Math.round(fill * 100)}%"
+              >
+                <span class="rank-node__dot" aria-hidden="true"></span>
+                <span class="rank-node__label">${r.title}</span>
+                <span class="rank-node__xp mono">${r.minXp} XP</span>
+              </li>
+            `
+          })}
+        </ol>
+      </section>
 
+      <div class="dossier__grid">
         <section class="panel" aria-labelledby="mastery-title">
-          <h2 id="mastery-title" class="eyebrow">Knowledge mastery</h2>
+          ${panelHead("mastery-title", "Knowledge mastery")}
           <ul class="mastery">
             ${DEPARTMENTS.map((d) => {
-              const score = mastery(d, progress, CASES)
+              const { earned, max } = departmentXp(d, progress, CASES)
               const open = isUnlocked(d, progress, CASES)
+              const pct = max ? Math.round((earned / max) * 100) : 0
+              // Weak = played, but the average best score there is low.
+              const avg = mastery(d, progress, CASES)
+              const weak = avg !== null && avg < 60
               return html`
-                <li>
+                <li class="${open ? "" : "is-locked"}">
                   <div class="row row--between">
-                    <span>${d.category}</span>
-                    <span class="mono muted"
-                      >${score === null ? (open ? "Not started" : "Locked") : `${score}%`}</span
+                    <span class="mastery__name">${d.name}</span>
+                    <span class="mono muted">${earned} / ${max} XP</span>
+                  </div>
+                  <div class="mastery__bar ${weak ? "is-weak" : ""}">
+                    ${meter(pct / 100, weak ? "meter--warn" : "", `${d.name} mastery`)}
+                    <span class="mastery__pct mono"
+                      >${open ? (earned ? `${pct}%` : "Not started") : "Locked"}</span
                     >
                   </div>
-                  ${meter((score ?? 0) / 100, score !== null && score < 65 ? "meter--warn" : "", `${d.category} mastery`)}
+                  ${weak ? html`<span class="mastery__alert mono">Alert: low scores, review these cases</span>` : ""}
+                </li>
+              `
+            })}
+          </ul>
+        </section>
+
+        <section class="panel" aria-labelledby="achs-title">
+          ${panelHead(
+            "achs-title",
+            "Achievements",
+            html`<span class="mono muted"
+              >${progress.achievements.length}/${ACHIEVEMENTS.length}</span
+            >`,
+          )}
+          <ul class="ach-grid">
+            ${ACHIEVEMENTS.map((a) => {
+              const got = progress.achievements.includes(a.id)
+              return html`
+                <li
+                  class="ach-tile ${got ? "is-earned" : ""}"
+                  title="${a.description}"
+                >
+                  <span class="ach-tile__shield" aria-hidden="true"
+                    >${got ? a.icon : "🔒"}</span
+                  >
+                  <strong>${a.name}</strong>
+                  <small class="mono">${a.description}</small>
+                  <span class="sr-only"
+                    >${got ? "Earned" : "Not earned yet"}</span
+                  >
                 </li>
               `
             })}
@@ -60,7 +122,14 @@ export function dossierScreen({ progress }: UiState) {
         </section>
 
         <section class="panel dossier__wide" aria-labelledby="cases-title">
-          <h2 id="cases-title" class="eyebrow">Case history</h2>
+          ${panelHead(
+            "cases-title",
+            "Case history",
+            html`<span class="mono muted"
+              >Verdict accuracy: ${acc === null ? "—" : `${acc}%`} · Streak:
+              ${progress.streak}</span
+            >`,
+          )}
           <table class="history">
             <thead>
               <tr>
@@ -90,42 +159,48 @@ export function dossierScreen({ progress }: UiState) {
           </table>
         </section>
 
-        <section class="panel dossier__wide" aria-labelledby="achs-title">
-          <h2 id="achs-title" class="eyebrow">
-            Commendations ·
-            ${progress.achievements.length}/${ACHIEVEMENTS.length}
-          </h2>
-          <ul class="achievements">
-            ${ACHIEVEMENTS.map((a) => {
-              const got = progress.achievements.includes(a.id)
-              return html`
-                <li class="ach ${got ? "is-earned" : ""}">
-                  <span class="ach-icon" aria-hidden="true"
-                    >${got ? a.icon : "?"}</span
-                  >
-                  <div>
-                    <strong>${a.name}</strong>
-                    <p class="muted">${a.description}</p>
-                  </div>
-                  <span class="sr-only"
-                    >${got ? "Earned" : "Not earned yet"}</span
-                  >
-                </li>
-              `
-            })}
-          </ul>
-        </section>
-      </div>
-
-      <div class="row row--end">
-        <button
-          type="button"
-          class="btn btn--ghost btn--danger-text"
-          data-action="reset"
-          data-key="reset"
+        <section
+          class="panel dossier__wide save-panel"
+          aria-labelledby="save-title"
         >
-          Reset all progress
-        </button>
+          ${panelHead("save-title", "Save data")}
+          <p class="muted">
+            Progress saves automatically in this browser. Export a save file to
+            back it up or continue on another device.
+          </p>
+          <div class="row">
+            <button
+              type="button"
+              class="btn btn--primary"
+              data-action="export-save"
+              data-key="export-save"
+            >
+              ⤓ Export save file
+            </button>
+            <button
+              type="button"
+              class="btn btn--ghost"
+              data-action="import-save"
+              data-key="import-save"
+            >
+              ⤒ Import save file
+            </button>
+            <input
+              type="file"
+              accept="application/json,.json"
+              data-import
+              hidden
+            />
+            <button
+              type="button"
+              class="btn btn--ghost btn--danger-text"
+              data-action="reset"
+              data-key="reset"
+            >
+              Reset all progress
+            </button>
+          </div>
+        </section>
       </div>
     </main>
   `
