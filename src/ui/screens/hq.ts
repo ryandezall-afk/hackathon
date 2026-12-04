@@ -112,14 +112,17 @@ export function hqScreen({ progress }: UiState) {
                       >${done}/${cases.length} closed</span
                     >
                   </span>
-                  ${meter((score ?? 0) / 100, "", `${d.name} mastery`)}
                   ${
                     unlocked
-                      ? ""
-                      : html`<span class="dept__lock"
-                          ><span aria-hidden="true">🔒</span> Close a case in
-                          ${DEPARTMENTS[i - 1].name} to unlock</span
-                        >`
+                      ? meter((score ?? 0) / 100, "", `${d.name} mastery`)
+                      : html`${meter(
+                            d.unlockXp > 0 ? progress.xp / d.unlockXp : 1,
+                            "",
+                            `${d.name} unlock progress`,
+                          )}<span class="dept__lock"
+                            ><span aria-hidden="true">🔒</span> ${progress.xp} /
+                            ${d.unlockXp} XP to unlock</span
+                          >`
                   }
                 </button>
               `
