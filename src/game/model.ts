@@ -28,7 +28,8 @@ export interface Department {
   unlockXp: number
 }
 
-export type Decision = "trust" | "investigate" | "ignore" | "report"
+/** Every message is either genuine (trust) or a scam (report). */
+export type Decision = "trust" | "report"
 
 export interface Hotspot {
   /** Short name shown in the evidence log, e.g. "Sender address". */
@@ -111,6 +112,18 @@ export interface CaseRecord {
   attempts: number
 }
 
+/** One played Daily Case. Dailies give no XP and stay out of `completed`. */
+export interface DailyRecord {
+  caseId: string
+  /** "Daily #N", kept so the share text matches even if the rotation changes. */
+  number: number
+  score: number
+  rating: Rating
+  decision: Decision
+  decisionCorrect: boolean
+  flagged: string[]
+}
+
 export interface Progress {
   codename: string
   xp: number
@@ -119,6 +132,8 @@ export interface Progress {
   streak: number
   correctDecisions: number
   totalDecisions: number
+  /** Daily Case results by local date ("2026-12-03"). */
+  daily: Record<string, DailyRecord>
 }
 
 export interface CaseResult {

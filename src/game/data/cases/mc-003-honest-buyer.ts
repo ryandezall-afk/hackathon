@@ -83,10 +83,6 @@ const honestBuyer: CaseFile = {
   decisionFeedback: {
     trust:
       "Correct. Every detail matches safe-trade advice: a public meeting, payment in person after inspection, and a buyer with a real history.",
-    investigate:
-      "Checking the profile is sensible, but the buyer already offered it and everything checks out. This is a normal, safe sale.",
-    ignore:
-      "Ignoring a genuine buyer just loses a sale. Nothing here is suspicious.",
     report:
       "Reporting would flag an honest buyer. Learn to recognise what a safe transaction looks like.",
   },

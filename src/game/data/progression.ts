@@ -99,12 +99,6 @@ export const ACHIEVEMENTS: Achievement[] = [
     icon: "✓",
   },
   {
-    id: "trust-but-verify",
-    name: "Trust but Verify",
-    description: "Correctly verify a request through a trusted channel.",
-    icon: "⇄",
-  },
-  {
     id: "phish-hunter",
     name: "Phish Hunter",
     description: "Close every Digital Deception case.",

@@ -78,10 +78,7 @@ const lockedAccount: CaseFile = {
     },
   },
   correctDecision: "report",
-  decisionFeedback: reportFeedback({
-    investigate:
-      "Checking is good instinct, and the safe way is to open the Northline app yourself. But with this many red flags, reporting the email is the best response.",
-  }),
+  decisionFeedback: reportFeedback(),
   takeaways: [
     "Check the sender's domain, and where a link really goes, before clicking.",
     "Go to the service's official site or app directly instead of using email links.",

@@ -15,6 +15,8 @@ const SCREEN_TRACK: Record<Screen, TrackId> = {
   investigation: "investigate",
   results: "celebratory",
   dossier: "celebratory",
+  resources: "main_menu",
+  daily: "main_menu",
 }
 
 class AudioManager {

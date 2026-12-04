@@ -88,16 +88,12 @@ const newNumber: CaseFile = {
       explanation: "Avoiding a call keeps you from hearing that it's not them.",
     },
   },
-  correctDecision: "investigate",
+  correctDecision: "report",
   decisionFeedback: {
     trust:
       "Sending gift card codes would have lost $500 with no way to get it back.",
-    investigate:
-      "Correct. Calling Emma on her old number, the one you already know, settles it at once. Verify through a channel you already trust.",
-    ignore:
-      "Ignoring it is safe, but if Emma really were in trouble you'd want to know. Verify through her known number.",
     report:
-      "Reporting is reasonable, but first call Emma on her known number. A family member in trouble deserves a check, and the call will expose the scam.",
+      "Correct. Don't send anything: report the number, then call Emma on her old number, the one you already know. That call settles it at once.",
   },
   takeaways: [
     "Verify through a channel you already trust: call the person's known number.",

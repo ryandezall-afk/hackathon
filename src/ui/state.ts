@@ -4,6 +4,7 @@
  * The state itself lives in the Inglorious engine (src/game/entities.ts);
  * `viewOf` turns those entities into the UiState shape the screens expect.
  */
+import { dateKey, findDailyCase } from "@/game/daily.ts"
 import { CASES } from "@/game/data/cases/index.ts"
 import { DEPARTMENTS } from "@/game/data/progression.ts"
 import type {
@@ -25,6 +26,8 @@ export type { Screen }
 
 export interface Investigation {
   caseId: string
+  /** Set when this is a Daily Case. */
+  dailyKey?: string
   flagged: Set<string>
   inspected: Set<string>
   selected?: string
@@ -41,6 +44,10 @@ export interface UiState {
   departmentId?: DepartmentId
   investigation?: Investigation
   outcome?: Outcome
+  /** Today's local date key, for the Daily Case. */
+  today?: string
+  /** The Daily Case day to show, when it isn't today (see SessionEntity). */
+  dailyKey?: string
 }
 
 export interface GameEntities {
@@ -49,11 +56,11 @@ export interface GameEntities {
   progress: ProgressEntity
 }
 
-export function viewOf({
-  session,
-  investigation: inv,
-  progress,
-}: GameEntities): UiState {
+/** `today` is the local date key ("2026-12-03"), worked out by the caller. */
+export function viewOf(
+  { session, investigation: inv, progress }: GameEntities,
+  today = dateKey(new Date()),
+): UiState {
   return {
     screen: session.screen,
     progress: progress.progress,
@@ -61,9 +68,12 @@ export function viewOf({
     confirmingNew: Boolean(session.confirmingNew),
     departmentId: session.departmentId,
     outcome: session.outcome,
+    today,
+    dailyKey: session.dailyKey,
     investigation: inv.caseId
       ? {
           caseId: inv.caseId,
+          dailyKey: inv.dailyKey,
           flagged: new Set(inv.flagged),
           inspected: new Set(inv.inspected),
           selected: inv.selected,
@@ -74,8 +84,9 @@ export function viewOf({
   }
 }
 
+/** A campaign case or a Daily Case, by id. */
 export function caseById(id: string): CaseFile {
-  const found = CASES.find((c) => c.id === id)
+  const found = CASES.find((c) => c.id === id) ?? findDailyCase(id)
   if (!found) throw new Error(`Unknown case ${id}`)
   return found
 }
