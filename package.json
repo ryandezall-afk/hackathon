@@ -21,10 +21,10 @@
     "prepare": "husky"
   },
   "dependencies": {
-    "@inglorious/engine": "^24.12.0",
-    "@inglorious/renderer-2d": "^22.3.0",
-    "@inglorious/store": "^12.9.6",
-    "@inglorious/utils": "^5.10.0"
+    "@inglorious/engine": "^24.18.0",
+    "@inglorious/renderer-2d": "^22.8.1",
+    "@inglorious/store": "^12.11.0",
+    "@inglorious/utils": "^5.13.0"
   },
   "devDependencies": {
     "@inglorious/eslint-config": "^1.2.2",
